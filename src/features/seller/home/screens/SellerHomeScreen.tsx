@@ -295,9 +295,11 @@ export function SellerHomeScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={`Open ${row.item}`}
                       >
-                        <Text style={styles.rowQuality} numberOfLines={1}>
-                          {(row.quality || "Standard").replace(/_/g, " ")}
-                        </Text>
+                        {row.quality ? (
+                          <Text style={styles.rowQuality} numberOfLines={1}>
+                            {row.quality.replace(/_/g, " ")}
+                          </Text>
+                        ) : null}
                         {row.bags > 0 ? (
                           <Text style={styles.rowBags}>
                             {bagsLabel(row.bags)}

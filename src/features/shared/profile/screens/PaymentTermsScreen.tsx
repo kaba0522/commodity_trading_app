@@ -5,7 +5,6 @@ import { FormStatus } from "@/components/ui/FormStatus";
 import { resolveBackendRole } from "@/core/auth/roleStore";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ProfileHeader } from "@/features/shared/profile/components/ProfileHeader";
-import { ProfileTabBar } from "@/features/shared/profile/components/ProfileTabBar";
 import { useMyProfile } from "@/features/shared/profile/hooks/useMyProfile";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
@@ -109,7 +108,6 @@ export function PaymentTermsScreen() {
           />
         </View>
       </ScrollView>
-      <ProfileTabBar />
     </View>
   );
 }

@@ -7,7 +7,6 @@ import {
   View,
 } from "react-native";
 import { ProfileHeader } from "@/features/shared/profile/components/ProfileHeader";
-import { ProfileTabBar } from "@/features/shared/profile/components/ProfileTabBar";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { fonts } from "@/theme/typography";
@@ -72,7 +71,6 @@ export function PreferencesScreen() {
           })}
         </View>
       </ScrollView>
-      <ProfileTabBar />
     </View>
   );
 }

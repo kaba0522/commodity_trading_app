@@ -7,10 +7,10 @@ import { spacing } from "@/theme/spacing";
 import type { VoiceNote } from "@/types/domain";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
+import { validateBags, validateOfferPrice } from "../utils";
 import { PriceField } from "./PriceField";
 import { Sheet } from "./Sheet";
 import { VoiceNoteButton } from "./VoiceNoteButton";
-import { offerFloor, validateBags, validateOfferPrice } from "../utils";
 
 export interface OfferDraft {
   price: number;
@@ -45,11 +45,8 @@ export function OfferSheet({
   onSubmit,
 }: OfferSheetProps) {
   const sellerSetsPrice = role === "seller" && listedPrice <= 0;
-  const [price, setPrice] = useState(() =>
-    sellerSetsPrice
-      ? ""
-      : String(role === "buyer" ? Math.round(listedPrice * 0.95) : listedPrice),
-  );
+  // Start empty so the field shows its "Enter price" placeholder.
+  const [price, setPrice] = useState("");
   const [bags, setBags] = useState(() =>
     String(requestedBags || Math.min(availableBags || 50, 50) || 50),
   );
@@ -66,7 +63,8 @@ export function OfferSheet({
   } = useVoiceRecorder();
 
   const priceIssue = validateOfferPrice(price, listedPrice, role);
-  const bagsIssue = availableBags > 0 ? validateBags(bags, availableBags) : null;
+  const bagsIssue =
+    availableBags > 0 ? validateBags(bags, availableBags) : null;
 
   function submit() {
     const nextError = priceIssue ?? bagsIssue;
@@ -81,7 +79,8 @@ export function OfferSheet({
     });
   }
 
-  const priceLabelText = role === "buyer" ? "Your offer price" : "Your selling price";
+  const priceLabelText =
+    role === "buyer" ? "Your offer price" : "Your selling price";
   const voiceNoteLabel =
     role === "buyer" ? "Send voice note to seller" : "Send voice note to buyer";
 
@@ -94,11 +93,11 @@ export function OfferSheet({
         <Text style={styles.listedPrice}>
           {sellerSetsPrice ? "Price not set" : priceLabel(listedPrice)}
         </Text>
-        <Text style={styles.listedHint}>
+        {/* <Text style={styles.listedHint}>
           {sellerSetsPrice
             ? "Set the price you want to offer."
             : `Minimum ${priceLabel(offerFloor(listedPrice))} (90% of listed price)`}
-        </Text>
+        </Text> */}
       </View>
 
       <PriceField
@@ -108,17 +107,16 @@ export function OfferSheet({
           setPrice(value.replace(/[^0-9,]/g, ""));
           setError(null);
         }}
-        placeholder={
-          sellerSetsPrice
-            ? "Enter your price per bag"
-            : `${priceLabel(offerFloor(listedPrice))} – ${priceLabel(listedPrice)}`
-        }
+        placeholder="Enter price"
         error={error ? priceIssue : null}
         large
       />
 
       <View>
-        <Text style={styles.label}>Bags needed</Text>
+        <Text style={styles.label}>
+          Bags needed
+          {availableBags > 0 ? ` (Available: ${bagsLabel(availableBags)})` : ""}
+        </Text>
         <TextInput
           style={[styles.input, error && bagsIssue ? styles.inputError : null]}
           value={bags}
@@ -131,11 +129,9 @@ export function OfferSheet({
           keyboardType="number-pad"
           accessibilityLabel="Bags needed"
         />
-        <Text style={styles.hint}>
-          {availableBags > 0
-            ? `Available: ${bagsLabel(availableBags)}`
-            : "Availability unconfirmed"}
-        </Text>
+        {availableBags <= 0 ? (
+          <Text style={styles.hint}>Availability unconfirmed</Text>
+        ) : null}
       </View>
 
       <View>
@@ -145,7 +141,9 @@ export function OfferSheet({
           value={note}
           onChangeText={setNote}
           placeholder={
-            role === "buyer" ? "Add a note to the seller..." : "Add a note to the buyer..."
+            role === "buyer"
+              ? "Add a note to the seller..."
+              : "Add a note to the buyer..."
           }
           placeholderTextColor={colors.muted}
           multiline
@@ -167,7 +165,12 @@ export function OfferSheet({
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {submitError ? <FormStatus kind="error" message={submitError} /> : null}
 
-      <Button title="Send Offer" onPress={submit} loading={submitting} disabled={submitting} />
+      <Button
+        title="Send Offer"
+        onPress={submit}
+        loading={submitting}
+        disabled={submitting}
+      />
     </Sheet>
   );
 }

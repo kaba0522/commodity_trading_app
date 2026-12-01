@@ -14,7 +14,6 @@ import { formatDateLabel } from "@/core/utils/format";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { tosApi } from "@/features/auth/api/tosApi";
 import type { TosVersion } from "@/features/auth/types/authTypes";
-import { ProfileTabBar } from "@/features/shared/profile/components/ProfileTabBar";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { fonts } from "@/theme/typography";
@@ -117,7 +116,6 @@ export function LegalScreen({ doc }: { doc: LegalDoc }) {
           </View>
         )}
       </ScrollView>
-      <ProfileTabBar />
     </View>
   );
 }

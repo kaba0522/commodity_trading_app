@@ -1,4 +1,3 @@
-import { AppTabBar, BUYER_BAR, SELLER_BAR } from "@/components/common/AppTabBar";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { FormStatus } from "@/components/ui/FormStatus";
@@ -55,25 +54,6 @@ export function TradeConfirmationScreen({
   const backendRole = resolveBackendRole(session?.user);
   const role: NegotiationRole = backendRole === "seller" ? "seller" : "buyer";
   if (backendRole === "broker") return <Redirect href="/browse" />;
-
-  const tabItems = role === "seller" ? SELLER_BAR : BUYER_BAR;
-  const activeTab = role === "seller" ? "orders" : "trades";
-
-  function navigateTab(target: string) {
-    if (role === "seller") {
-      if (target === "requirements") router.replace("/requirements");
-      else if (target === "orders") router.replace("/orders");
-      else if (target === "add-listing") router.replace("/add-listing");
-      else if (target === "transport") router.replace("/transport");
-      else if (target === "seller-profile") router.replace("/seller-profile");
-      return;
-    }
-    if (target === "browse") router.replace("/browse");
-    else if (target === "trades") router.replace("/trades");
-    else if (target === "post-req") router.replace("/post-req");
-    else if (target === "freight") router.replace("/freight");
-    else if (target === "profile") router.replace("/profile");
-  }
 
   const brokerLabels = [NO_BROKER, ...options.map((option) => option.name)];
   const needsBroker =
@@ -195,8 +175,6 @@ export function TradeConfirmationScreen({
         </View>
         <Button title="OK" onPress={closeDone} />
       </Sheet>
-
-      <AppTabBar items={tabItems} active={activeTab} onPress={navigateTab} />
     </View>
   );
 }

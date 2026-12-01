@@ -1,4 +1,4 @@
-import { priceLabel } from "@/core/utils/format";
+import { bagsLabel, priceLabel } from "@/core/utils/format";
 import { VoiceNotePlayer } from "@/features/negotiation/components/VoiceNotePlayer";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
@@ -8,10 +8,12 @@ import { StyleSheet, Text, View } from "react-native";
 interface ThreadMessageProps {
   message: NegotiationMessage;
   role: "buyer" | "seller";
+  /** Bags requested in the offer; falls back to the thread's ask. */
+  bagsNeeded?: number;
 }
 
 /** Offer cards, chat bubbles, voice notes and system notices in a thread. */
-export function ThreadMessage({ message, role }: ThreadMessageProps) {
+export function ThreadMessage({ message, role, bagsNeeded }: ThreadMessageProps) {
   if (message.kind === "system") {
     return (
       <View style={styles.systemRow}>
@@ -31,39 +33,58 @@ export function ThreadMessage({ message, role }: ThreadMessageProps) {
           ? "Seller's counter"
           : "Buyer's offer";
     return (
-      <View style={[styles.row, mine ? styles.rowRight : styles.rowLeft]}>
-        <View
-          style={[
-            styles.offerCard,
-            declined ? styles.offerDeclined : styles.offerActive,
-          ]}
-        >
-          <View style={styles.offerHeader}>
-            <Text
-              style={[
-                styles.offerLabel,
-                declined ? styles.labelDeclined : styles.labelActive,
-              ]}
-            >
-              {label.toUpperCase()}
-            </Text>
-            <Text style={styles.time}>{message.time}</Text>
-          </View>
-          <Text
+      <View>
+        <View style={[styles.row, mine ? styles.rowRight : styles.rowLeft]}>
+          <View
             style={[
-              styles.offerPrice,
-              declined ? styles.priceDeclined : styles.priceActive,
+              styles.offerCard,
+              declined ? styles.offerDeclined : styles.offerActive,
             ]}
           >
-            {priceLabel(message.price ?? 0)}
-          </Text>
-          {message.note ? <Text style={styles.note}>{message.note}</Text> : null}
-          {message.status ? (
-            <View style={styles.statusTag}>
-              <Text style={styles.statusText}>{message.status}</Text>
+            <View style={styles.offerHeader}>
+              <Text
+                style={[
+                  styles.offerLabel,
+                  declined ? styles.labelDeclined : styles.labelActive,
+                ]}
+              >
+                {label.toUpperCase()}
+              </Text>
+              <Text style={styles.time}>{message.time}</Text>
             </View>
-          ) : null}
+            <Text
+              style={[
+                styles.offerPrice,
+                declined ? styles.priceDeclined : styles.priceActive,
+              ]}
+            >
+              {priceLabel(message.price ?? 0)}
+            </Text>
+            {bagsNeeded && bagsNeeded > 0 ? (
+              <Text style={styles.bagsNeeded}>
+                {bagsLabel(bagsNeeded)} needed
+              </Text>
+            ) : null}
+            {message.status ? (
+              <View style={styles.statusTag}>
+                <Text style={styles.statusText}>{message.status}</Text>
+              </View>
+            ) : null}
+          </View>
         </View>
+        {message.note ? (
+          <View style={[styles.row, mine ? styles.rowRight : styles.rowLeft]}>
+            <View
+              style={[
+                styles.bubble,
+                mine ? styles.bubbleMine : styles.bubbleTheirs,
+              ]}
+            >
+              <Text style={styles.bubbleText}>{message.note}</Text>
+              <Text style={styles.timeBubble}>{message.time}</Text>
+            </View>
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -162,8 +183,9 @@ const styles = StyleSheet.create({
   },
   priceActive: { color: colors.primaryDark },
   priceDeclined: { color: colors.declinedPrice },
-  note: {
-    fontSize: 13,
+  bagsNeeded: {
+    fontSize: 12,
+    fontWeight: "600",
     color: colors.text,
     marginTop: 2,
   },

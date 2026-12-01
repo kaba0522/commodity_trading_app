@@ -149,9 +149,9 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
                 <Text style={styles.categoryTitle} numberOfLines={1}>
                   {group.category}
                 </Text>
-                <Text style={styles.categoryCount}>
+                {/* <Text style={styles.categoryCount}>
                   {listingCountLabel(group.rows.length)}
-                </Text>
+                </Text> */}
               </View>
               <View style={styles.categoryBody}>
                 {group.rows.map((row, index) => (
@@ -163,7 +163,9 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
                     ]}
                     onPress={() => openListing(row)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${row.seller}, ${row.item}, ${row.qualityText}${
+                    accessibilityLabel={`${row.seller}, ${row.item}${
+                      row.qualityText ? `, ${row.qualityText}` : ""
+                    }${
                       row.sellerQuality ? `, brand ${row.sellerQuality}` : ""
                     }, ${row.priceText} per bag`}
                   >
@@ -172,7 +174,8 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
                         {row.seller}
                       </Text>
                       <Text style={styles.commodityMeta} numberOfLines={1}>
-                        {row.item} · {row.qualityText}
+                        {row.item}
+                        {row.qualityText ? ` · ${row.qualityText}` : ""}
                         {row.sellerQuality ? ` · ${row.sellerQuality}` : ""}
                       </Text>
                     </View>
@@ -205,7 +208,10 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
                 key={sg.seller}
                 title={sg.seller}
                 meta={listingCountLabel(
-                  sg.itemGroups.reduce((count, group) => count + group.rows.length, 0),
+                  sg.itemGroups.reduce(
+                    (count, group) => count + group.rows.length,
+                    0,
+                  ),
                 )}
                 expanded={!isCollapsed}
                 onToggle={() => toggleSeller(sg.seller)}
@@ -224,8 +230,12 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
                         ]}
                         onPress={() => openListing(row)}
                         accessibilityRole="button"
-                        accessibilityLabel={`${row.category} ${row.item}, ${row.qualityText}${
-                          row.sellerQuality ? `, brand ${row.sellerQuality}` : ""
+                        accessibilityLabel={`${row.category} ${row.item}${
+                          row.qualityText ? `, ${row.qualityText}` : ""
+                        }${
+                          row.sellerQuality
+                            ? `, brand ${row.sellerQuality}`
+                            : ""
                         }, ${row.priceText} per bag`}
                       >
                         <View style={styles.sellerListingInfo}>
@@ -235,10 +245,14 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
                           >
                             {row.category} · {row.item}
                           </Text>
-                          <Text style={styles.sellerListingMeta}>
-                            {row.qualityText}
-                            {row.sellerQuality ? ` · ${row.sellerQuality}` : ""}
-                          </Text>
+                          {row.qualityText || row.sellerQuality ? (
+                            <Text style={styles.sellerListingMeta}>
+                              {row.qualityText}
+                              {row.sellerQuality
+                                ? ` · ${row.sellerQuality}`
+                                : ""}
+                            </Text>
+                          ) : null}
                         </View>
                         <Text style={styles.sellerListingPrice}>
                           {row.priceText}

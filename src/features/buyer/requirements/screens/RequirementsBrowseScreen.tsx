@@ -141,30 +141,19 @@ export function RequirementsBrowseScreen() {
                     ]}
                     onPress={() => openRequirement(row)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${row.item} requirement from ${row.buyer}, ${bagsLabel(row.bags)}`}
+                    accessibilityLabel={`${row.buyer}, ${row.item}${
+                      row.quality ? `, ${row.quality.replace(/_/g, " ")}` : ""
+                    }, ${bagsLabel(row.bags)}`}
                   >
-                    {/* <View style={styles.itemBadge}>
-                      <Text style={styles.itemBadgeText} numberOfLines={2}>
-                        {row.item}
-                      </Text>
-                    </View> */}
                     <View style={styles.requirementInfo}>
                       <Text style={styles.buyerName} numberOfLines={1}>
                         {row.buyer}
                       </Text>
-                      <View style={styles.requirementMetaRow}>
-                        {row.quality ? (
-                          <Text
-                            style={styles.requirementMeta}
-                            numberOfLines={1}
-                          >
-                            {row.quality.replace(/_/g, " ")}
-                          </Text>
-                        ) : null}
-                        <Text style={styles.requirementMeta}>
-                          · {bagsLabel(row.bags)}
-                        </Text>
-                      </View>
+                      <Text style={styles.requirementMeta} numberOfLines={1}>
+                        {row.item}
+                        {row.quality ? ` · ${row.quality.replace(/_/g, " ")}` : ""}
+                        {` · ${bagsLabel(row.bags)}`}
+                      </Text>
                     </View>
                     <View style={styles.requirementChevron}>
                       <ChevronIcon />

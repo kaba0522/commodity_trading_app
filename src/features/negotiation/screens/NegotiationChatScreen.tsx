@@ -2,16 +2,20 @@ import { BackButton } from "@/components/common/BackButton";
 import { ConfirmSheet } from "@/components/common/ConfirmSheet";
 import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
-import { resolveBackendRole } from "@/core/auth/roleStore";
 import { getFriendlyApiError } from "@/core/api/client";
-import { bagsLabel, formatTradeDateLabel, priceLabel } from "@/core/utils/format";
+import { resolveBackendRole } from "@/core/auth/roleStore";
+import {
+  bagsLabel,
+  formatTradeDateLabel,
+  priceLabel,
+} from "@/core/utils/format";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ChatComposer } from "@/features/negotiation/components/ChatComposer";
-import { CutoffSheet } from "@/features/negotiation/components/CutoffSheet";
 import { CounterSheet } from "@/features/negotiation/components/CounterSheet";
+import { CutoffSheet } from "@/features/negotiation/components/CutoffSheet";
 import { QtyMismatchDialog } from "@/features/negotiation/components/QtyMismatchDialog";
-import { Toast } from "@/features/negotiation/components/Toast";
 import { ThreadMessage } from "@/features/negotiation/components/ThreadMessage";
+import { Toast } from "@/features/negotiation/components/Toast";
 import { useNegotiationActions } from "@/features/negotiation/hooks/useNegotiationActions";
 import { useNegotiationThread } from "@/features/negotiation/hooks/useNegotiationThread";
 import { useToast } from "@/features/negotiation/hooks/useToast";
@@ -26,11 +30,21 @@ import {
 } from "@/features/negotiation/utils";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
-import type { NegotiationMessage, NegotiationThread, VoiceNote } from "@/types/domain";
+import type {
+  NegotiationMessage,
+  NegotiationThread,
+  VoiceNote,
+} from "@/types/domain";
 import { FlashList } from "@shopify/flash-list";
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 interface NegotiationChatScreenProps {
   id?: string;
@@ -101,7 +115,11 @@ export function NegotiationChatScreen({
           message={loadError ?? "This negotiation is no longer available."}
         />
         {loadError ? (
-          <Button title="Retry" variant="secondary" onPress={() => void retry()} />
+          <Button
+            title="Retry"
+            variant="secondary"
+            onPress={() => void retry()}
+          />
         ) : null}
       </View>
     );
@@ -122,10 +140,13 @@ export function NegotiationChatScreen({
       ? thread.pendingOffer
       : null;
   const theirPrice =
-    offerToActOn?.price ?? latestCounterPrice(thread) ?? latestOfferPrice(thread);
+    offerToActOn?.price ??
+    latestCounterPrice(thread) ??
+    latestOfferPrice(thread);
   const remaining = countersLeft;
   const counterMax = thread.counters?.max ?? 2;
-  const finalPrice = thread.trade?.price ?? thread.agreedPrice ?? latestOfferPrice(thread);
+  const finalPrice =
+    thread.trade?.price ?? thread.agreedPrice ?? latestOfferPrice(thread);
   const finalBags = thread.trade?.bags ?? thread.requestedBags;
   const finalDate = formatTradeDateLabel(
     thread.confirmedAt ?? thread.trade?.date ?? thread.updatedAt,
@@ -199,7 +220,9 @@ export function NegotiationChatScreen({
 
   async function acceptOffer(bags: number, acceptPartial = false) {
     if (!offerToActOn?.id) {
-      setFormError("The pending offer is missing its id. Refresh and try again.");
+      setFormError(
+        "The pending offer is missing its id. Refresh and try again.",
+      );
       return;
     }
     setBusy(true);
@@ -233,7 +256,9 @@ export function NegotiationChatScreen({
     // belong to a different buyer's trade; only PARTIAL_FILL_REQUIRED should
     // open the "Partial Availability" dialog before retrying with acceptPartial.
     if (!offerToActOn) {
-      setFormError("There is no pending offer to accept. Refresh and try again.");
+      setFormError(
+        "There is no pending offer to accept. Refresh and try again.",
+      );
       return;
     }
     setPartial(null);
@@ -242,7 +267,9 @@ export function NegotiationChatScreen({
 
   async function decline() {
     if (!offerToActOn?.id) {
-      setFormError("The pending offer is missing its id. Refresh and try again.");
+      setFormError(
+        "The pending offer is missing its id. Refresh and try again.",
+      );
       return;
     }
     setBusy(true);
@@ -284,7 +311,11 @@ export function NegotiationChatScreen({
   }
 
   const renderMessage = ({ item }: { item: NegotiationMessage }) => (
-    <ThreadMessage message={item} role={role} />
+    <ThreadMessage
+      message={item}
+      role={role}
+      bagsNeeded={item.bags ?? thread.requestedBags}
+    />
   );
 
   return (
@@ -300,7 +331,10 @@ export function NegotiationChatScreen({
           </Text>
         </View>
         {conversationOpen ? (
-          <PressableWithdraw busy={busy} onPress={() => setWithdrawOpen(true)} />
+          <PressableWithdraw
+            busy={busy}
+            onPress={() => setWithdrawOpen(true)}
+          />
         ) : null}
       </View>
 
@@ -309,15 +343,21 @@ export function NegotiationChatScreen({
           <Text style={styles.contextLabel}>
             {role === "buyer" ? "Listed" : "Target"}:{" "}
           </Text>
-          <Text style={styles.contextValue}>{priceLabel(thread.listedPrice)}</Text>
+          <Text style={styles.contextValue}>
+            {priceLabel(thread.listedPrice)}
+          </Text>
         </Text>
         <Text style={styles.contextText} numberOfLines={1}>
           <Text style={styles.contextLabel}>Avail: </Text>
-          <Text style={styles.contextValue}>{bagsLabel(thread.availableBags)}</Text>
+          <Text style={styles.contextValue}>
+            {bagsLabel(thread.availableBags)}
+          </Text>
         </Text>
         <Text style={styles.contextText} numberOfLines={1}>
-          <Text style={styles.contextLabel}>Your ask: </Text>
-          <Text style={styles.contextValue}>{bagsLabel(thread.requestedBags)}</Text>
+          <Text style={styles.contextLabel}>Ask: </Text>
+          <Text style={styles.contextValue}>
+            {bagsLabel(thread.requestedBags)}
+          </Text>
         </Text>
       </View>
 
@@ -337,15 +377,17 @@ export function NegotiationChatScreen({
               {declinedNotice
                 ? "Waiting for a new offer"
                 : thread.pendingOffer?.author === "you"
-                  ? "Offer Sent"
+                  ? "Your offer is sent. We'll notify you when a response is received."
                   : "Waiting for reply"}
             </Text>
             <Text style={styles.waitingSubtitle}>
               {declinedNotice
                 ? `Waiting for ${thread.counterparty} to respond`
-                : role === "seller"
-                  ? "Awaiting buyer"
-                  : "Waiting for reply"}
+                : thread.pendingOffer?.author === "you"
+                  ? "Check status in the Trades tab"
+                  : role === "seller"
+                    ? "Awaiting buyer"
+                    : "Waiting for reply"}
             </Text>
           </View>
         ) : null}
@@ -448,11 +490,17 @@ export function NegotiationChatScreen({
             <View style={styles.centeredNote}>
               <Text style={styles.warningTitle}>Offer has been withdrawn</Text>
               <Text style={styles.waitingSubtitle}>
-                {role === "seller" ? "Try another buyer" : "Check other similar listings"}
+                {role === "seller"
+                  ? "Try another buyer"
+                  : "Check other similar listings"}
               </Text>
             </View>
             <Button
-              title={role === "seller" ? "Check other requirements" : "Check other listings"}
+              title={
+                role === "seller"
+                  ? "Check other requirements"
+                  : "Check other listings"
+              }
               onPress={backToMarket}
             />
           </View>
@@ -462,7 +510,7 @@ export function NegotiationChatScreen({
           <View style={styles.dangerBox}>
             <Text style={styles.dangerTitle}>
               {thread.status === "cancelled"
-                ? thread.reasonLabel ?? "Negotiation cancelled"
+                ? (thread.reasonLabel ?? "Negotiation cancelled")
                 : declinedNotice
                   ? declinedTitle
                   : "Negotiation closed"}
@@ -504,7 +552,9 @@ export function NegotiationChatScreen({
           submitting={busy}
           submitError={formError}
           onClose={() => setCounterOpen(false)}
-          onSubmit={(price, note, voice) => void sendCounter(price, note, voice)}
+          onSubmit={(price, note, voice) =>
+            void sendCounter(price, note, voice)
+          }
         />
       ) : null}
 
@@ -576,7 +626,9 @@ function ChatActionButton({
       accessibilityLabel={title}
     >
       <Text
-        style={primary ? styles.chatActionTextPrimary : styles.chatActionTextOutline}
+        style={
+          primary ? styles.chatActionTextPrimary : styles.chatActionTextOutline
+        }
       >
         {title}
       </Text>
@@ -602,7 +654,9 @@ function PressableWithdraw({
       accessibilityRole="button"
       accessibilityLabel="Withdraw offer"
     >
-      <Text style={styles.withdrawText}>{busy ? "Withdrawing…" : "Withdraw"}</Text>
+      <Text style={styles.withdrawText}>
+        {busy ? "Withdrawing…" : "Withdraw"}
+      </Text>
     </Pressable>
   );
 }
@@ -744,11 +798,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: colors.primary,
+    textAlign: "center",
   },
   waitingSubtitle: {
     fontSize: 12.5,
     color: colors.muted,
     marginTop: 2,
+    textAlign: "center",
   },
   warningTitle: {
     fontSize: 14,

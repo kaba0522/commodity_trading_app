@@ -93,8 +93,9 @@ export function BulkEditScreen() {
                     {row.item}
                   </Text>
                   <Text style={styles.muted} numberOfLines={2}>
-                    {row.category} · {row.quality || "Quality not specified"} ·{" "}
-                    {row.bags ?? "—"} {row.bags === 1 ? "bag" : "bags"}
+                    {row.category}
+                    {row.quality ? ` · ${row.quality}` : ""} · {row.bags ?? "—"}{" "}
+                    {row.bags === 1 ? "bag" : "bags"}
                   </Text>
                 </View>
                 <Text style={styles.rowPrice}>

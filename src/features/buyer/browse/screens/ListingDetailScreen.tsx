@@ -6,7 +6,6 @@ import { getFriendlyApiError } from "@/core/api/client";
 import { bagsLabel, priceLabel } from "@/core/utils/format";
 import type { BrowseBase } from "@/features/buyer/browse/hooks/useBrowse";
 import { useListingDetail } from "@/features/buyer/browse/hooks/useListingDetail";
-import { ListingMedia } from "@/features/shared/listings/components/ListingMedia";
 import { CutoffSheet } from "@/features/negotiation/components/CutoffSheet";
 import {
   OfferSheet,
@@ -22,6 +21,7 @@ import {
   stringParam,
   type PartialFillInfo,
 } from "@/features/negotiation/utils";
+import { ListingMedia } from "@/features/shared/listings/components/ListingMedia";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import type { Listing } from "@/types/domain";
@@ -53,6 +53,7 @@ type DetailParams = {
   simulateCutoff?: string | string[];
 };
 
+/*
 function priceExpiryLabel(value: string | null | undefined): string {
   if (!value) return "Expiry unavailable";
   const date = new Date(value);
@@ -65,6 +66,7 @@ function priceExpiryLabel(value: string | null | undefined): string {
     timeZone: "Asia/Kolkata",
   })}`;
 }
+*/
 
 function itemLabel(listing: Listing): string {
   return [listing.item, listing.quality].filter(Boolean).join(" · ");
@@ -118,7 +120,11 @@ export function ListingDetailScreen({
   const listedBags = listing?.bags ?? 0;
   const availableBags = listing?.availableBags ?? listedBags;
   const buyRequestedBags =
-    requestedBags > 0 ? requestedBags : listedBags > 0 ? listedBags : availableBags;
+    requestedBags > 0
+      ? requestedBags
+      : listedBags > 0
+        ? listedBags
+        : availableBags;
 
   function viewAllFromSeller() {
     if (!listing) return;
@@ -143,6 +149,8 @@ export function ListingDetailScreen({
     if (info) {
       setPartial({ ...info, requested: info.requested ?? attemptedBags });
       setFormError(null);
+      // Swap the offer sheet for the quantity dialog instead of stacking modals.
+      setOfferOpen(false);
       setQtyOpen(true);
       return true;
     }
@@ -162,6 +170,9 @@ export function ListingDetailScreen({
         note: draft.note,
         voice: draft.voiceNote,
       });
+      // Dismiss the native modal before navigating — it would otherwise stay
+      // presented on top of the negotiation chat.
+      setOfferOpen(false);
       router.push({ pathname: "/negotiation/[id]", params: { id: thread.id } });
     } catch (e) {
       showError(e, "Could not send your offer", draft.bags);
@@ -213,7 +224,8 @@ export function ListingDetailScreen({
   const hasMedia = Boolean(
     listing?.photoUrls?.length || listing?.videoUrls?.length,
   );
-  const offerBags = requestedBags > 0 ? requestedBags : availableBags || undefined;
+  const offerBags =
+    requestedBags > 0 ? requestedBags : availableBags || undefined;
 
   return (
     <ScrollView
@@ -245,11 +257,11 @@ export function ListingDetailScreen({
           <View style={styles.priceCard}>
             <Text style={styles.kicker}>Price</Text>
             <Text style={styles.price}>{priceLabel(listing.price)}</Text>
-            <View style={styles.validTag}>
+            {/* <View style={styles.validTag}>
               <Text style={styles.validTagText}>
                 {priceExpiryLabel(listing.priceValidUntil)}
               </Text>
-            </View>
+            </View> */}
           </View>
 
           {formError ? <FormStatus kind="error" message={formError} /> : null}
@@ -262,11 +274,7 @@ export function ListingDetailScreen({
           ) : (
             <View style={styles.actions}>
               <View style={styles.actionFlex}>
-                <Button
-                  title={`Buy at ${priceLabel(listing.price)}`}
-                  onPress={handleBuy}
-                  disabled={busy}
-                />
+                <Button title={`Buy `} onPress={handleBuy} disabled={busy} />
               </View>
               <View style={styles.actionFlex}>
                 <Button
@@ -303,13 +311,12 @@ export function ListingDetailScreen({
             <DetailRow
               label="Quantity"
               value={
-                listing.bags ? bagsLabel(listing.bags) : "Availability on request"
+                listing.bags
+                  ? bagsLabel(listing.bags)
+                  : "Availability on request"
               }
             />
-            <DetailRow
-              label="Weight per bag"
-              value={listing.weight || "Not provided"}
-            />
+            <DetailRow label="Weight per bag" value={listing.weight || "-"} />
             <DetailRow
               label="Payment terms"
               value={
@@ -339,21 +346,12 @@ export function ListingDetailScreen({
 
             {detailsOpen ? (
               <View style={styles.moreDetails}>
-                <DetailRow
-                  label="Moisture"
-                  value={listing.moisture || "Not provided"}
-                />
-                <DetailRow
-                  label="Color"
-                  value={listing.color || "Not provided"}
-                />
-                <DetailRow
-                  label="Brand / size"
-                  value={listing.size || "Not provided"}
-                />
+                <DetailRow label="Moisture" value={listing.moisture || "-"} />
+                <DetailRow label="Color" value={listing.color || "-"} />
+                <DetailRow label="Brand / size" value={listing.size || "-"} />
                 <DetailRow
                   label="Origin / notes"
-                  value={listing.notes || "Not provided"}
+                  value={listing.notes || "-"}
                 />
               </View>
             ) : null}
@@ -367,7 +365,9 @@ export function ListingDetailScreen({
           ) : null}
 
           <View style={styles.card}>
-            <Text style={styles.kicker}>Terms of Service</Text>
+            <Text style={[styles.kicker, styles.kickerTitleCase]}>
+              Terms of Service
+            </Text>
             <Text style={styles.body}>{FIRM_TERMS}</Text>
           </View>
 
@@ -387,7 +387,9 @@ export function ListingDetailScreen({
 
           <QtyMismatchDialog
             visible={qtyOpen}
-            requestedBags={partial?.requested ?? buyRequestedBags ?? availableBags}
+            requestedBags={
+              partial?.requested ?? buyRequestedBags ?? availableBags
+            }
             availableBags={partial?.available ?? availableBags}
             price={partial?.price ?? listing.price}
             onCancel={() => {
@@ -401,7 +403,10 @@ export function ListingDetailScreen({
             }}
           />
 
-          <CutoffSheet visible={cutoffOpen} onClose={() => setCutoffOpen(false)} />
+          <CutoffSheet
+            visible={cutoffOpen}
+            onClose={() => setCutoffOpen(false)}
+          />
         </>
       ) : null}
     </ScrollView>
@@ -483,6 +488,10 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     color: colors.muted,
   },
+  kickerTitleCase: {
+    textTransform: "none",
+    letterSpacing: 0,
+  },
   cardHeading: {
     fontSize: 12,
     fontWeight: "600",
@@ -540,7 +549,8 @@ const styles = StyleSheet.create({
   moreButton: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
+    gap: spacing.xs,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.border,

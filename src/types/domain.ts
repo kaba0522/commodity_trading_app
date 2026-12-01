@@ -182,6 +182,8 @@ export interface NegotiationMessage {
   /** `you` = the signed-in role, `them` = the counterparty. */
   author: "you" | "them" | "system";
   price?: number;
+  /** Bags attached to this offer (backend `bagsRequested`/`bags`). */
+  bags?: number;
   /** Copy for system notices and plain chat bubbles. */
   text?: string;
   /** Optional note attached to an offer card. */

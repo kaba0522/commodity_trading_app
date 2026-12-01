@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { ProfileHeader } from "@/features/shared/profile/components/ProfileHeader";
-import { ProfileTabBar } from "@/features/shared/profile/components/ProfileTabBar";
 import { useMyProfile } from "@/features/shared/profile/hooks/useMyProfile";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
@@ -88,7 +87,6 @@ export function FirmTermsScreen() {
           />
         </View>
       </ScrollView>
-      <ProfileTabBar />
     </View>
   );
 }

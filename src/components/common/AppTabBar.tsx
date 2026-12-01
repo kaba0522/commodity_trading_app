@@ -97,7 +97,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingHorizontal: 4,
     paddingTop: 8,
-    paddingBottom: 20,
+    // Root SafeAreaView already reserves the bottom inset.
+    paddingBottom: 8,
   },
   item: {
     flex: 1,

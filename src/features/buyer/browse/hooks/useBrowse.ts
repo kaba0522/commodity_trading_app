@@ -59,7 +59,7 @@ function toRow(l: Listing): BrowseRow {
   return {
     ...l,
     priceText: priceLabel(l.price),
-    qualityText: l.quality || "Standard",
+    qualityText: l.quality ?? "",
   };
 }
 

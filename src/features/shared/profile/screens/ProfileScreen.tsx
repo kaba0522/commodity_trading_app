@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { resolveBackendRole } from "@/core/auth/roleStore";
 import { ProfileRow } from "@/features/shared/profile/components/ProfileRow";
-import { ProfileTabBar } from "@/features/shared/profile/components/ProfileTabBar";
 import { useProfile, type ProfileRow as Row } from "@/features/shared/profile/hooks/useProfile";
 import { profileToSessionPartial } from "@/features/shared/profile/hooks/useMyProfile";
 import { profileApi } from "@/features/shared/profile/api/profileApi";
@@ -19,14 +18,9 @@ import { spacing } from "@/theme/spacing";
 interface ProfileScreenProps {
   /** Render the back button (false when the screen is a tab). */
   showBack?: boolean;
-  /** Render the shared bottom bar (false when the tab navigator already does). */
-  showTabBar?: boolean;
 }
 
-export function ProfileScreen({
-  showBack = true,
-  showTabBar = true,
-}: ProfileScreenProps = {}) {
+export function ProfileScreen({ showBack = true }: ProfileScreenProps = {}) {
   const { session, signOut, runWithAuth, mergeSessionUser } = useAuth();
   const role = resolveBackendRole(session?.user);
   const { main, share, legal } = useProfile(role);
@@ -87,8 +81,6 @@ export function ProfileScreen({
     }
   }
 
-  // Profile lives in the root-level `(shared)` stack (outside the tab
-  // navigators), so render the role's bottom bar here to keep it visible.
   return (
     <View style={styles.screen}>
     <ScrollView
@@ -142,7 +134,6 @@ export function ProfileScreen({
 
       <Button title={signingOut ? "Signing out…" : "Sign out"} variant="ghost" onPress={handleSignOut} />
     </ScrollView>
-      {showTabBar ? <ProfileTabBar /> : null}
     </View>
   );
 }

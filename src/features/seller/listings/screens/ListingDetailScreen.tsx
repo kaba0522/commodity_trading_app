@@ -295,7 +295,7 @@ export function ListingDetailScreen() {
               value={listing.weight || "Not provided"}
             />
             <View style={styles.termsBlock}>
-              <Text style={styles.detailLabel}>Terms of service</Text>
+              <Text style={styles.detailLabel}>Terms of Service</Text>
               {isProfileLoading && !profile ? (
                 <Text style={styles.body}>Loading firm terms…</Text>
               ) : profileError && !profile ? (

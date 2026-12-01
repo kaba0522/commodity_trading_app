@@ -327,12 +327,14 @@ function offerMessages(offer: Obj, currentUserId?: string): NegotiationMessage[]
   const state = text(offer, "status").toLowerCase();
   const note = text(offer, "messageText");
   const voiceUrl = voiceUrlOf(offer);
+  const bags = number(offer, "bagsRequested", "bags");
   const message: NegotiationMessage = {
     id,
     offerId: id,
     kind: "offer",
     author,
     price,
+    ...(bags !== null && bags > 0 ? { bags } : {}),
     note: note || undefined,
     time,
     byUserId: senderId || undefined,

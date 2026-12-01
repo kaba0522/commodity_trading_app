@@ -142,9 +142,11 @@ export function MyRequirementsScreen() {
                         </Text>
                       </View>
                       <View style={styles.rowMain}>
-                        <Text style={styles.rowQuality} numberOfLines={1}>
-                          {req.quality || "Standard"}
-                        </Text>
+                        {req.quality ? (
+                          <Text style={styles.rowQuality} numberOfLines={1}>
+                            {req.quality}
+                          </Text>
+                        ) : null}
                         <Text style={styles.rowBags} numberOfLines={1}>
                           {req.bags.toLocaleString("en-IN")} bags
                           {req.weightKg != null

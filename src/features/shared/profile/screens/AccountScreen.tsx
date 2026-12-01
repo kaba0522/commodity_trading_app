@@ -16,7 +16,6 @@ import { resolveBackendRole } from "@/core/auth/roleStore";
 import { formatPhoneDisplay, normalizeIndianPhone } from "@/core/utils/validation";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ProfileHeader } from "@/features/shared/profile/components/ProfileHeader";
-import { ProfileTabBar } from "@/features/shared/profile/components/ProfileTabBar";
 import { useMyProfile } from "@/features/shared/profile/hooks/useMyProfile";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
@@ -273,7 +272,6 @@ export function AccountScreen() {
           </Pressable>
         </View>
       </ScrollView>
-      <ProfileTabBar />
     </View>
   );
 }

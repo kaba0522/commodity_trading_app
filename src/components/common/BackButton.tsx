@@ -58,8 +58,11 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   pressed: {
-    opacity: 0.55,
+    backgroundColor: colors.primaryTint,
   },
 });

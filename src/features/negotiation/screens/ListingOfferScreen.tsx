@@ -111,6 +111,8 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
     if (info) {
       setPartial({ ...info, requested: info.requested ?? attemptedBags });
       setFormError(null);
+      // Swap the offer sheet for the quantity dialog instead of stacking modals.
+      setOfferOpen(false);
       setQtyOpen(true);
       return true;
     }
@@ -137,6 +139,9 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
         note: draft.note,
         voice: draft.voiceNote,
       });
+      // Dismiss the native modal before navigating — it would otherwise stay
+      // presented on top of the negotiation chat.
+      setOfferOpen(false);
       router.push({ pathname: "/negotiation/[id]", params: { id: thread.id } });
     } catch (e) {
       showError(e, "Could not send your offer", draft.bags);
