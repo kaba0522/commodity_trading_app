@@ -1,48 +1,77 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LoginForm } from "@/features/auth/components/LoginForm";
-import { colors } from "@/theme/colors";
-import { spacing } from "@/theme/spacing";
 
 /** Shared phone sign-in for buyer and seller accounts. */
 export function LoginScreen() {
+  const insets = useSafeAreaInsets();
+
   return (
     <View style={styles.safe}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          {
-            paddingTop: spacing.xl,
-            paddingBottom: spacing.lg,
-          },
+      <LinearGradient
+        colors={[
+          "#a8d4f0",
+          "#bde0f5",
+          "#d4ecfa",
+          "#e6f3fc",
+          "#f2f9fe",
+          "#fafcff",
+          "#ffffff",
+          "#ffffff",
         ]}
+        locations={[0, 0.08, 0.18, 0.3, 0.45, 0.6, 0.8, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={[
+          styles.background,
+          { top: -insets.top, bottom: -insets.bottom },
+        ]}
+      />
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <Text style={styles.eyebrow}>INVITE-ONLY NETWORK</Text>
-          <Text style={styles.title}>Commodity Trading</Text>
-          <Text style={styles.subtitle}>
-            Sign in to view market prices and manage your business.
-          </Text>
+        <View style={styles.page}>
+          <View
+            style={[
+              styles.hero,
+              { paddingTop: Math.max(0, 80 - insets.top) },
+            ]}
+          >
+            <Text style={styles.welcome}>Welcome to</Text>
+            <Text style={styles.title}>directrade</Text>
+            <Text style={styles.subtitle}>
+              See today&apos;s rates. Buy &amp; Sell with trusted traders
+            </Text>
+          </View>
+          <View style={styles.topSpacer} />
+          <View style={styles.formArea}>
+            <LoginForm
+              onCodeSent={(phone, expiresInSec) =>
+                router.push({
+                  pathname: "/verify-otp",
+                  params: {
+                    phone,
+                    ...(expiresInSec !== undefined
+                      ? { expiresInSec: String(expiresInSec) }
+                      : {}),
+                  },
+                })
+              }
+            />
+          </View>
+          <View style={styles.bottomSpacer} />
+          <View style={styles.footer}>
+            <Text style={styles.legal}>
+              By continuing, you agree to our{" "}
+              <Text style={styles.legalLink}>Terms of Service</Text> and{" "}
+              <Text style={styles.legalLink}>Privacy Policy</Text>.
+            </Text>
+          </View>
         </View>
-        <LoginForm
-          onCodeSent={(phone, expiresInSec) =>
-            router.push({
-              pathname: "/verify-otp",
-              params: {
-                phone,
-                ...(expiresInSec !== undefined
-                  ? { expiresInSec: String(expiresInSec) }
-                  : {}),
-              },
-            })
-          }
-        />
-        {/* <View style={styles.footer}>
-          <Text style={styles.invite}>
-            Only invited users can sign in. Contact your broker for access.
-          </Text>
-        </View> */}
       </ScrollView>
     </View>
   );
@@ -51,50 +80,68 @@ export function LoginScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: "#FFFFFF",
+    overflow: "visible",
   },
-  content: {
+  background: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+  },
+  scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
-    gap: spacing.xl,
+  },
+  page: {
+    flexGrow: 1,
+    minHeight: "100%",
   },
   hero: {
-    marginTop: spacing.xl,
-    alignItems: "flex-start",
-    gap: spacing.xs,
+    paddingHorizontal: 28,
+    paddingBottom: 32,
   },
-  eyebrow: {
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 1.1,
-    color: colors.primaryDark,
-    backgroundColor: colors.primaryTint,
-    borderRadius: 999,
-    overflow: "hidden",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+  welcome: {
+    fontSize: 22,
+    lineHeight: 28.6,
+    fontWeight: "500",
+    color: "#14181F",
   },
   title: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: colors.text,
-    marginTop: spacing.sm,
+    marginTop: 4,
+    fontSize: 34,
+    lineHeight: 40.8,
+    fontWeight: "700",
+    color: "#14181F",
   },
   subtitle: {
+    marginTop: 12,
     fontSize: 15,
-    lineHeight: 22,
-    color: colors.muted,
+    lineHeight: 22.5,
+    color: "#14181F",
+  },
+  topSpacer: {
+    flex: 2,
+    minHeight: 20,
+  },
+  formArea: {
+    paddingHorizontal: 28,
+  },
+  bottomSpacer: {
+    flex: 3,
+    minHeight: 20,
   },
   footer: {
-    marginTop: "auto",
-    paddingTop: spacing.xl,
+    paddingHorizontal: 28,
+    paddingBottom: 24,
     alignItems: "center",
   },
-  invite: {
-    fontSize: 12.5,
+  legal: {
+    fontSize: 12,
     lineHeight: 18,
-    color: colors.muted,
+    color: "#94A0AD",
     textAlign: "center",
+  },
+  legalLink: {
+    textDecorationLine: "underline",
+    color: "#94A0AD",
   },
 });

@@ -2,7 +2,6 @@ import { FormStatus } from "@/components/ui/FormStatus";
 import { formatLocalPhoneInput } from "@/core/utils/validation";
 import { useLogin } from "@/features/auth/hooks/useLogin";
 import { colors } from "@/theme/colors";
-import { spacing } from "@/theme/spacing";
 import { useCallback, useEffect, useRef } from "react";
 import { useFocusEffect } from "expo-router";
 import {
@@ -24,6 +23,7 @@ interface LoginFormProps {
 export function LoginForm({ onCodeSent }: LoginFormProps) {
   const { phone, setPhone, error, success, isLoading, submit, reset } = useLogin();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const canSubmit = phone.length >= 10;
 
   // Fresh form every time this screen is shown (back from OTP, after logout…).
   useFocusEffect(
@@ -50,106 +50,89 @@ export function LoginForm({ onCodeSent }: LoginFormProps) {
   }
 
   return (
-    <View>
-      <Text style={styles.label}>Mobile number</Text>
-      <View style={styles.row}>
-        <View style={[styles.input, styles.prefix]}>
-          <Text style={styles.prefixText}>+91</Text>
-        </View>
+    <View style={styles.controls}>
+      <View style={[styles.phoneRow, error ? styles.inputError : null]}>
+        <Text style={styles.prefix}>+91</Text>
         <TextInput
-          style={[
-            styles.input,
-            styles.number,
-            error ? styles.inputError : null,
-          ]}
+          style={styles.input}
           value={formatLocalPhoneInput(phone)}
           onChangeText={(v) => setPhone(v.replace(/\D/g, "").slice(0, 10))}
-          placeholder="Enter your phone number"
-          placeholderTextColor={colors.muted}
+          placeholder="Enter mobile number"
+          placeholderTextColor="#94A0AD"
           accessibilityLabel="Mobile number"
           keyboardType="number-pad"
           maxLength={11}
           autoCorrect={false}
-          autoComplete="tel"
+          autoComplete="off"
         />
       </View>
       {error ? <FormStatus kind="error" message={error} /> : null}
       {success ? <FormStatus kind="success" message={success} /> : null}
-      <View style={styles.buttons}>
-        <Pressable
-          style={[styles.btn, styles.btnOtp]}
-          onPress={() => handleSubmit()}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-            <Text style={styles.btnText}>Login with OTP</Text>
-          )}
-        </Pressable>
-      </View>
+      <Pressable
+        style={[styles.button, canSubmit ? styles.buttonEnabled : styles.buttonDisabled]}
+        onPress={() => handleSubmit()}
+        disabled={isLoading}
+      >
+        {isLoading ? (
+          <ActivityIndicator color={canSubmit ? "#FFFFFF" : "#94A0AD"} />
+        ) : (
+          <Text style={[styles.buttonText, canSubmit ? null : styles.buttonTextDisabled]}>
+            Login with OTP
+          </Text>
+        )}
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  label: {
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: spacing.sm,
-    color: colors.text,
+  controls: {
+    gap: 20,
   },
-  row: {
+  phoneRow: {
+    minHeight: 34,
     flexDirection: "row",
-    gap: spacing.sm,
-  },
-  input: {
-    minHeight: 54,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.card,
-    fontSize: 16,
-    color: colors.text,
+    alignItems: "center",
+    gap: 10,
+    paddingBottom: 10,
+    borderBottomWidth: 1.5,
+    borderBottomColor: "#DDE3EA",
   },
   prefix: {
-    width: 62,
-    flexGrow: 0,
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 0,
-  },
-  prefixText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "600",
-    color: colors.text,
+    color: "#333940",
   },
-  number: {
+  input: {
     flex: 1,
-    paddingHorizontal: 14,
+    minHeight: 22,
+    padding: 0,
+    fontSize: 15,
+    color: "#14181F",
   },
   inputError: {
-    borderColor: colors.danger,
+    borderBottomColor: colors.danger,
   },
-  buttons: {
-    marginTop: spacing.md,
-  },
-  btn: {
-    height: 54,
-    width: "100%",
-    borderRadius: 12,
+  button: {
+    height: 52,
+    width: "80%",
+    alignSelf: "center",
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
   },
-  btnOtp: {
-    backgroundColor: colors.accentBlue,
-    borderColor: colors.accentBlue,
+  buttonEnabled: {
+    backgroundColor: "#2F6FEB",
   },
-  btnText: {
+  buttonDisabled: {
+    backgroundColor: "#DDE3EA",
+  },
+  buttonText: {
     fontSize: 16,
-    fontWeight: "700",
-    color: colors.onPrimary,
+    fontWeight: "600",
+    color: "#FFFFFF",
+  },
+  buttonTextDisabled: {
+    color: "#94A0AD",
   },
 });
