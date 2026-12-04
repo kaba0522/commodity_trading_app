@@ -224,6 +224,7 @@ export function ListingDetailScreen({
   const hasMedia = Boolean(
     listing?.photoUrls?.length || listing?.videoUrls?.length,
   );
+  const listingNotes = listing?.notes?.trim();
   const offerBags =
     requestedBags > 0 ? requestedBags : availableBags || undefined;
 
@@ -348,11 +349,7 @@ export function ListingDetailScreen({
               <View style={styles.moreDetails}>
                 <DetailRow label="Moisture" value={listing.moisture || "-"} />
                 <DetailRow label="Color" value={listing.color || "-"} />
-                <DetailRow label="Brand / size" value={listing.size || "-"} />
-                <DetailRow
-                  label="Origin / notes"
-                  value={listing.notes || "-"}
-                />
+                <DetailRow label="Brand" value={listing.sellerQuality || "-"} />
               </View>
             ) : null}
           </View>
@@ -362,6 +359,13 @@ export function ListingDetailScreen({
               photoUrls={listing.photoUrls}
               videoUrls={listing.videoUrls}
             />
+          ) : null}
+
+          {listingNotes ? (
+            <View style={styles.card}>
+              <Text style={styles.cardHeading}>Notes</Text>
+              <Text style={styles.body}>{listingNotes}</Text>
+            </View>
           ) : null}
 
           <View style={styles.card}>
