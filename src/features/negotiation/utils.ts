@@ -1,6 +1,6 @@
 import {
+  DEFAULT_MIN_OFFER_PCT,
   MAX_COUNTER_OFFERS,
-  MIN_OFFER_RATIO,
   OFFER_CUTOFF_HOUR,
   STATUS_LABELS,
 } from "@/features/negotiation/constants";
@@ -48,21 +48,28 @@ export function getPartialFillInfo(error: unknown): PartialFillInfo | null {
   };
 }
 
-/** Prototype rule: an offer cannot be below 90% of the listed price. */
-export function offerFloor(listedPrice: number): number {
-  return Math.ceil(listedPrice * MIN_OFFER_RATIO);
+/** Floor implied by the platform's configured `min_offer_pct`. */
+export function offerFloor(
+  listedPrice: number,
+  minOfferPct = DEFAULT_MIN_OFFER_PCT,
+): number {
+  return Math.ceil(listedPrice * (minOfferPct / 100));
 }
 
 export type NegotiationRole = "buyer" | "seller";
 
 /**
  * Buyers cannot bid above the listed price; sellers quoting against a buyer's
- * target may ask for more, while both still respect the 90% floor.
+ * target may ask for more, while both still respect the configured
+ * `min_offer_pct` floor. The fallback is 0%, so any positive price is allowed
+ * until (or unless) the setting loads; the backend's PRICE_BELOW_MIN remains
+ * the authority.
  */
 export function validateOfferPrice(
   raw: string,
   listedPrice: number,
   role: NegotiationRole = "buyer",
+  minOfferPct = DEFAULT_MIN_OFFER_PCT,
 ): string | null {
   const value = Number(raw.trim().replace(/,/g, ""));
   if (!raw.trim() || !Number.isFinite(value) || value <= 0) {
@@ -71,9 +78,9 @@ export function validateOfferPrice(
   // §22D: when a BUY requirement has no target price, the seller's first
   // price is open — any positive price is valid; there is no ₹0 floor.
   if (role === "seller" && listedPrice <= 0) return null;
-  const floor = offerFloor(listedPrice);
+  const floor = offerFloor(listedPrice, minOfferPct);
   if (value < floor) {
-    return `Offer must be at least ${priceLabel(floor)} (90% of listed price).`;
+    return `Offer must be at least ${priceLabel(floor)} (${minOfferPct}% of listed price).`;
   }
   if (role === "buyer" && value > listedPrice) {
     return `Offer cannot exceed the listed price of ${priceLabel(listedPrice)}.`;

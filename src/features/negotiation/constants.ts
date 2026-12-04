@@ -1,7 +1,12 @@
 import type { NegotiationStatus } from "@/types/domain";
 
 /** Rules lifted directly from the negotiation prototypes. */
-export const MIN_OFFER_RATIO = 0.9;
+/**
+ * Fallback when `min_offer_pct` has not loaded or cannot be read. 0 means no
+ * client-side floor, so any positive price can be offered; the backend still
+ * enforces its own configured minimum.
+ */
+export const DEFAULT_MIN_OFFER_PCT = 0;
 export const MAX_COUNTER_OFFERS = 2;
 /** New offers are blocked after 10:00 PM local time. */
 export const OFFER_CUTOFF_HOUR = 22;

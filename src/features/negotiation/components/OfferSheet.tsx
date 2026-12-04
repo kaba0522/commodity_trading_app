@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { bagsLabel, priceLabel } from "@/core/utils/format";
+import { useMinOfferPct } from "@/features/negotiation/hooks/useMinOfferPct";
 import { useVoiceRecorder } from "@/features/negotiation/hooks/useVoiceRecorder";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
@@ -45,6 +46,7 @@ export function OfferSheet({
   onSubmit,
 }: OfferSheetProps) {
   const sellerSetsPrice = role === "seller" && listedPrice <= 0;
+  const minOfferPct = useMinOfferPct();
   // Start empty so the field shows its "Enter price" placeholder.
   const [price, setPrice] = useState("");
   const [bags, setBags] = useState(() =>
@@ -62,7 +64,7 @@ export function OfferSheet({
     clear,
   } = useVoiceRecorder();
 
-  const priceIssue = validateOfferPrice(price, listedPrice, role);
+  const priceIssue = validateOfferPrice(price, listedPrice, role, minOfferPct);
   const bagsIssue =
     availableBags > 0 ? validateBags(bags, availableBags) : null;
 

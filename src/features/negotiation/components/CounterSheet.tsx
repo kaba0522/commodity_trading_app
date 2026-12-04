@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { priceLabel } from "@/core/utils/format";
+import { useMinOfferPct } from "@/features/negotiation/hooks/useMinOfferPct";
 import { useVoiceRecorder } from "@/features/negotiation/hooks/useVoiceRecorder";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
@@ -39,6 +40,7 @@ export function CounterSheet({
   onClose,
   onSubmit,
 }: CounterSheetProps) {
+  const minOfferPct = useMinOfferPct();
   const [price, setPrice] = useState(() =>
     String(Math.round((theirOffer + listedPrice) / 2)),
   );
@@ -54,7 +56,7 @@ export function CounterSheet({
     clear,
   } = useVoiceRecorder();
 
-  const priceIssue = validateOfferPrice(price, listedPrice, role);
+  const priceIssue = validateOfferPrice(price, listedPrice, role, minOfferPct);
   const voiceNoteLabel =
     role === "buyer" ? "Send voice note to seller" : "Send voice note to buyer";
 
