@@ -13,6 +13,7 @@ import { getAuthStatus, type AuthStatus } from "@/core/auth/authGuards";
 import { authService } from "@/core/auth/authService";
 import { ApiError, isUnauthorizedError } from "@/core/api/client";
 import type { AuthSession, User } from "@/features/auth/types/authTypes";
+import { unregisterPushToken } from "@/features/notifications/pushNotifications";
 
 interface AuthContextValue {
   session: AuthSession | null;
@@ -139,18 +140,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const signOut = useCallback(async () => {
-    await authService.signOut(sessionRef.current);
-    setSession(null);
-  }, []);
-
-  const mergeSessionUser = useCallback(async (partial: Partial<User>) => {
-    const current = sessionRef.current;
-    if (!current) return;
-    const next = await authService.mergeSessionUser(current, partial);
-    setSession(next);
-  }, []);
-
   const runWithAuth = useCallback(
     async <T,>(fn: (token: string) => Promise<T>): Promise<T> => {
       const current = sessionRef.current;
@@ -194,6 +183,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  const signOut = useCallback(async () => {
+    try {
+      await unregisterPushToken(runWithAuth);
+    } catch (error) {
+      console.error("[push] Could not unregister this device before sign-out.", error);
+    }
+    await authService.signOut(sessionRef.current);
+    setSession(null);
+  }, [runWithAuth]);
+
+  const mergeSessionUser = useCallback(async (partial: Partial<User>) => {
+    const current = sessionRef.current;
+    if (!current) return;
+    const next = await authService.mergeSessionUser(current, partial);
+    setSession(next);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({

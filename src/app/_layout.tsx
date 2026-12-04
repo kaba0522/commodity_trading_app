@@ -4,12 +4,14 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { UniversalTabBar } from "@/components/common/UniversalTabBar";
 import { AuthProvider } from "@/features/auth/hooks/useAuth";
+import { PushNotificationsManager } from "@/features/notifications/PushNotificationsManager";
 import { colors } from "@/theme/colors";
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
+        <PushNotificationsManager />
         <StatusBar style="dark" />
         <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
           <View style={styles.content}>

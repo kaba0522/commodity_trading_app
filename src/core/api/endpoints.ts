@@ -174,6 +174,11 @@ export const NOTIFICATIONS_ENDPOINTS = {
   failed: "/notifications/failed",
 } as const;
 
+export const PUSH_TOKENS_ENDPOINTS = {
+  register: "/push-tokens",
+  unregister: "/push-tokens",
+} as const;
+
 export function apiUrl(path: string): string {
   return `${ENV.apiUrl}${path}`;
 }
