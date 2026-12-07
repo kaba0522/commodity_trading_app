@@ -438,6 +438,14 @@ export const requirementsApi = {
     });
   },
 
+  /** PATCH `/listings/:id/restore` — restore an unlisted BUY requirement. */
+  async restore(id: string | number, token: string): Promise<void> {
+    await apiFetch<unknown>(apiUrl(LISTINGS_ENDPOINTS.restore(String(id))), {
+      method: "PATCH",
+      token,
+    });
+  },
+
   /**
    * GET `/listings/:id` — single buyer-requirement detail
    * (backend: `router.get('/:id', listingController.getById)`).

@@ -5,6 +5,11 @@ import { Button } from "@/components/ui/Button";
 import { getFriendlyApiError } from "@/core/api/client";
 import { priceLabel } from "@/core/utils/format";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import {
+  getOpenNegotiationsConflict,
+  OpenNegotiationsSheet,
+  type OpenNegotiationsConflict,
+} from "@/features/negotiation/components/OpenNegotiationsSheet";
 import { ListingMedia } from "@/features/shared/listings/components/ListingMedia";
 import { RateEditSheet } from "@/features/seller/listings/components/RateEditSheet";
 import {
@@ -77,6 +82,8 @@ export function ListingDetailScreen() {
   const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
+  const [openNegotiations, setOpenNegotiations] =
+    useState<OpenNegotiationsConflict | null>(null);
   const [showRateEditor, setShowRateEditor] = useState(false);
   const [isSavingRate, setIsSavingRate] = useState(false);
   const [rateError, setRateError] = useState<string | null>(null);
@@ -91,14 +98,22 @@ export function ListingDetailScreen() {
       await runWithAuth((token) =>
         listingsApi.withdraw(String(listing.id), token),
       );
+      setOpenNegotiations(null);
       router.replace({
         pathname: "/add-listing",
         params: { filter: "unlisted" },
       });
     } catch (cause) {
-      setWithdrawError(
-        getFriendlyApiError(cause, "Could not unlist this listing"),
-      );
+      const conflict = getOpenNegotiationsConflict(cause);
+      if (conflict) {
+        setShowWithdrawConfirm(false);
+        setOpenNegotiations(conflict);
+        setWithdrawError(null);
+      } else {
+        setWithdrawError(
+          getFriendlyApiError(cause, "Could not unlist this listing"),
+        );
+      }
     } finally {
       setIsWithdrawing(false);
     }
@@ -165,6 +180,7 @@ export function ListingDetailScreen() {
                 ]}
                 onPress={() => {
                   setWithdrawError(null);
+                  setOpenNegotiations(null);
                   setShowWithdrawConfirm(true);
                 }}
                 disabled={isWithdrawing}
@@ -337,6 +353,19 @@ export function ListingDetailScreen() {
             setWithdrawError(null);
           }
         }}
+      />
+      <OpenNegotiationsSheet
+        conflict={openNegotiations}
+        isRetrying={isWithdrawing}
+        onClose={() => setOpenNegotiations(null)}
+        onOpenNegotiation={(negotiationId) => {
+          setOpenNegotiations(null);
+          router.push({
+            pathname: "/negotiation/[id]",
+            params: { id: negotiationId },
+          });
+        }}
+        onRetry={() => void withdrawListing()}
       />
       {listing ? (
         <RateEditSheet

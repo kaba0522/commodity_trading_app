@@ -55,6 +55,7 @@ export const LISTINGS_ENDPOINTS = {
   },
   byId: (id: string) => `/listings/${id}`,
   withdraw: (id: string) => `/listings/${id}/withdraw`,
+  restore: (id: string) => `/listings/${id}/restore`,
 } as const;
 
 export const FREIGHT_ENDPOINTS = {

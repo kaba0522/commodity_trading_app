@@ -10,15 +10,16 @@ import type { BuyerRequirement } from "@/types/domain";
  * Buyer's own posted requirements. The backend defaults
  * `GET /listings?side=BUY` to the caller's own requirements when the caller
  * holds the buyer role — so this is the "My requirements" list, the mirror
- * of the seller's Today's-listings dashboard. `status=active,price_expired`
- * (backend default is `active`-only, which would hide price-expired rows).
+ * of the seller's Today's-listings dashboard. Listed requirements include
+ * active and price-expired rows; unlisted rows can be restored.
  */
-export function useMyRequirements() {
+export function useMyRequirements(filter: "listed" | "unlisted" = "listed") {
   const { runWithAuth } = useAuth();
   const [items, setItems] = useState<BuyerRequirement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -51,7 +52,8 @@ export function useMyRequirements() {
       setItems(
         await runWithAuth((token) =>
           requirementsApi.list(token, {
-            status: "active,price_expired",
+            status:
+              filter === "unlisted" ? "withdrawn" : "active,price_expired",
             categoryById,
             commodityToCategory,
           }),
@@ -62,7 +64,7 @@ export function useMyRequirements() {
     } finally {
       setIsLoading(false);
     }
-  }, [runWithAuth]);
+  }, [filter, runWithAuth]);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,6 +103,25 @@ export function useMyRequirements() {
     [load, runWithAuth],
   );
 
+  /** Restore one unlisted requirement, then reload the current filter. */
+  const restore = useCallback(
+    async (id: string | number): Promise<boolean> => {
+      setRestoringId(String(id));
+      setError(null);
+      try {
+        await runWithAuth((token) => requirementsApi.restore(id, token));
+        await load();
+        return true;
+      } catch (e) {
+        setError(getFriendlyApiError(e, "Could not restore the requirement"));
+        return false;
+      } finally {
+        setRestoringId(null);
+      }
+    },
+    [load, runWithAuth],
+  );
+
   return {
     items,
     count: items.length,
@@ -109,5 +130,7 @@ export function useMyRequirements() {
     retry: load,
     withdraw,
     withdrawingId,
+    restore,
+    restoringId,
   };
 }

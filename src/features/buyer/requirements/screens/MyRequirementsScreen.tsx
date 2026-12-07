@@ -21,8 +21,18 @@ import {
  * Buyer's active posted requirements with links to their details and withdraw.
  */
 export function MyRequirementsScreen() {
-  const { items, count, isLoading, error, retry, withdraw, withdrawingId } =
-    useMyRequirements();
+  const [filter, setFilter] = useState<"listed" | "unlisted">("listed");
+  const {
+    items,
+    count,
+    isLoading,
+    error,
+    retry,
+    withdraw,
+    withdrawingId,
+    restore,
+    restoringId,
+  } = useMyRequirements(filter);
   const [pending, setPending] = useState<BuyerRequirement | null>(null);
   const pendingBusy = pending ? withdrawingId === String(pending.id) : false;
 
@@ -56,6 +66,11 @@ export function MyRequirementsScreen() {
     if (ok) setPending(null);
   }
 
+  async function handleRestore(req: BuyerRequirement) {
+    if (restoringId) return;
+    await restore(req.id);
+  }
+
   return (
     <>
       <ScrollView
@@ -77,8 +92,34 @@ export function MyRequirementsScreen() {
           </View>
           <View style={styles.countBadge}>
             <Text style={styles.count}>{count}</Text>
-            <Text style={styles.countLabel}>posted</Text>
+            <Text style={styles.countLabel}>
+              {filter === "unlisted" ? "unlisted" : "listed"}
+            </Text>
           </View>
+        </View>
+
+        <View style={styles.filterBar}>
+          {(["listed", "unlisted"] as const).map((option) => (
+            <Pressable
+              key={option}
+              style={[
+                styles.filterButton,
+                filter === option && styles.filterButtonActive,
+              ]}
+              onPress={() => setFilter(option)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: filter === option }}
+            >
+              <Text
+                style={[
+                  styles.filterText,
+                  filter === option && styles.filterTextActive,
+                ]}
+              >
+                {option === "listed" ? "Listed" : "Unlisted"}
+              </Text>
+            </Pressable>
+          ))}
         </View>
 
         {isLoading ? (
@@ -91,6 +132,14 @@ export function MyRequirementsScreen() {
             <Text style={styles.stateTitle}>Couldn’t load requirements</Text>
             <Text style={styles.centerText}>{error}</Text>
             <Button title="Try again" variant="secondary" onPress={retry} />
+          </View>
+        ) : items.length === 0 && filter === "unlisted" ? (
+          <View style={styles.stateCard}>
+            <Text style={styles.stateTitle}>No unlisted requirements</Text>
+            <Text style={styles.centerText}>
+              Requirements you unlist will appear here. You can restore them
+              whenever you’re ready.
+            </Text>
           </View>
         ) : items.length === 0 ? (
           <Pressable
@@ -114,12 +163,18 @@ export function MyRequirementsScreen() {
         ) : (
           <View style={styles.listSection}>
             <View style={styles.listHeading}>
-              <Text style={styles.listTitle}>Your posted needs</Text>
+              <Text style={styles.listTitle}>
+                {filter === "unlisted"
+                  ? "Your unlisted requirements"
+                  : "Your posted needs"}
+              </Text>
               {/* <Text style={styles.listCount}>{count}</Text> */}
             </View>
             <View style={styles.list}>
               {items.map((req) => {
-                const busy = withdrawingId === String(req.id);
+                const busy =
+                  withdrawingId === String(req.id) ||
+                  restoringId === String(req.id);
                 const details = [
                   req.paymentTerms ? `${req.paymentTerms} terms` : null,
                   req.location,
@@ -194,23 +249,43 @@ export function MyRequirementsScreen() {
                         <Text style={styles.actionHint}>View requirement</Text>
                       ) : null}
                       <View style={styles.actionButtons}>
-                        <Pressable
-                          style={styles.withdrawAction}
-                          hitSlop={8}
-                          disabled={busy}
-                          onPress={() => setPending(req)}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Withdraw ${req.item}`}
-                        >
-                          <Text
-                            style={[
-                              styles.withdrawText,
-                              busy && styles.withdrawBusy,
-                            ]}
+                        {filter === "unlisted" ? (
+                          <Pressable
+                            style={styles.restoreAction}
+                            hitSlop={8}
+                            disabled={busy || restoringId !== null}
+                            onPress={() => void handleRestore(req)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Restore ${req.item}`}
                           >
-                            {busy ? "Withdrawing…" : "Withdraw"}
-                          </Text>
-                        </Pressable>
+                            <Text
+                              style={[
+                                styles.restoreText,
+                                busy && styles.withdrawBusy,
+                              ]}
+                            >
+                              {busy ? "Restoring…" : "Restore"}
+                            </Text>
+                          </Pressable>
+                        ) : (
+                          <Pressable
+                            style={styles.withdrawAction}
+                            hitSlop={8}
+                            disabled={busy}
+                            onPress={() => setPending(req)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Unlist ${req.item}`}
+                          >
+                            <Text
+                              style={[
+                                styles.withdrawText,
+                                busy && styles.withdrawBusy,
+                              ]}
+                            >
+                              {busy ? "Unlisting…" : "Unlist"}
+                            </Text>
+                          </Pressable>
+                        )}
                       </View>
                     </View>
                   </View>
@@ -237,13 +312,13 @@ export function MyRequirementsScreen() {
 
       <ConfirmSheet
         visible={pending !== null}
-        title="Withdraw requirement?"
+        title="Unlist requirement?"
         message={
           pending
             ? `${pending.item} — ${pending.bags} bags will be taken off the market.`
             : ""
         }
-        confirmTitle="Withdraw"
+        confirmTitle="Unlist"
         cancelTitle="Keep"
         error={error}
         isBusy={pendingBusy}
@@ -311,6 +386,33 @@ const styles = StyleSheet.create({
   countLabel: {
     fontFamily: fonts.body,
     fontSize: 10,
+    color: colors.primaryDark,
+  },
+  filterBar: {
+    flexDirection: "row",
+    padding: 4,
+    gap: 4,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+  },
+  filterButton: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 40,
+    borderRadius: 9,
+  },
+  filterButtonActive: {
+    backgroundColor: colors.card,
+    boxShadow: "0 1px 3px rgba(0,0,0,0.12)",
+  },
+  filterText: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.muted,
+  },
+  filterTextActive: {
     color: colors.primaryDark,
   },
   listSection: {
@@ -476,6 +578,18 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     backgroundColor: colors.dangerBg,
     borderRadius: 8,
+  },
+  restoreAction: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.primaryTint,
+    borderRadius: 8,
+  },
+  restoreText: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.primaryDark,
   },
   withdrawText: {
     fontFamily: fonts.bodyBold,

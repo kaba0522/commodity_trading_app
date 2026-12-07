@@ -13,6 +13,11 @@ import { ConfirmSheet } from "@/components/common/ConfirmSheet";
 import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { getFriendlyApiError } from "@/core/api/client";
+import {
+  getOpenNegotiationsConflict,
+  OpenNegotiationsSheet,
+  type OpenNegotiationsConflict,
+} from "@/features/negotiation/components/OpenNegotiationsSheet";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { requirementsApi } from "@/features/buyer/requirements/api/requirementsApi";
 import { catalogApi } from "@/features/shared/catalog/api/catalogApi";
@@ -30,7 +35,7 @@ function statusLabel(status?: BuyerRequirement["status"]): string {
     case "na":
       return "Price not set";
     case "withdrawn":
-      return "Withdrawn";
+      return "Unlisted";
     case "traded":
       return "Traded";
     case "sold_out":
@@ -68,7 +73,7 @@ function postedDateLabel(value?: string): string | null {
 /**
  * Buyer's own requirement detail (opened from My requirements): live data
  * via `GET /listings/:id`, seeded from the list row so it renders instantly,
- * plus Withdraw. Back returns to the My requirements list.
+ * plus Unlist. Back returns to the My requirements list.
  */
 export function RequirementDetailsScreen() {
   const params = useLocalSearchParams<{
@@ -108,9 +113,11 @@ export function RequirementDetailsScreen() {
       : null,
   );
   const [isLoading, setIsLoading] = useState(!params.item);
-  const [isWithdrawing, setIsWithdrawing] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [openNegotiations, setOpenNegotiations] =
+    useState<OpenNegotiationsConflict | null>(null);
 
   const load = useCallback(async () => {
     if (!id) {
@@ -186,20 +193,44 @@ export function RequirementDetailsScreen() {
   }
 
   async function doWithdraw() {
-    if (!requirement || isWithdrawing) return;
-    setIsWithdrawing(true);
+    if (!requirement || isUpdatingStatus) return;
+    setIsUpdatingStatus(true);
     setError(null);
     try {
       await runWithAuth((token) =>
         requirementsApi.withdraw(requirement.id, token),
       );
+      setOpenNegotiations(null);
       // Success navigates back, unmounting the sheet with the screen.
       router.back();
     } catch (e) {
-      // Stay on the sheet so the error shows inside it with a retry.
-      setError(getFriendlyApiError(e, "Could not withdraw the requirement"));
+      const conflict = getOpenNegotiationsConflict(e);
+      if (conflict) {
+        setShowConfirm(false);
+        setOpenNegotiations(conflict);
+        setError(null);
+      } else {
+        // Stay on the sheet so the error shows inside it with a retry.
+        setError(getFriendlyApiError(e, "Could not withdraw the requirement"));
+      }
     } finally {
-      setIsWithdrawing(false);
+      setIsUpdatingStatus(false);
+    }
+  }
+
+  async function doRestore() {
+    if (!requirement || isUpdatingStatus) return;
+    setIsUpdatingStatus(true);
+    setError(null);
+    try {
+      await runWithAuth((token) =>
+        requirementsApi.restore(requirement.id, token),
+      );
+      router.back();
+    } catch (e) {
+      setError(getFriendlyApiError(e, "Could not restore the requirement"));
+    } finally {
+      setIsUpdatingStatus(false);
     }
   }
 
@@ -238,15 +269,39 @@ export function RequirementDetailsScreen() {
               <Pressable
                 style={({ pressed }) => [
                   styles.detailAction,
-                  styles.withdrawButton,
-                  pressed && styles.actionPressed,
+                  requirement.status === "withdrawn"
+                    ? styles.editButton
+                    : styles.withdrawButton,
+                  pressed && !isUpdatingStatus && styles.actionPressed,
                 ]}
-                onPress={() => setShowConfirm(true)}
+                onPress={() =>
+                  requirement.status === "withdrawn"
+                    ? void doRestore()
+                    : setShowConfirm(true)
+                }
+                disabled={isUpdatingStatus}
                 accessibilityRole="button"
-                accessibilityLabel="Withdraw requirement"
+                accessibilityLabel={
+                  requirement.status === "withdrawn"
+                    ? "Restore requirement"
+                    : "Unlist requirement"
+                }
               >
-                <Text style={[styles.actionText, styles.withdrawActionText]}>
-                  Withdraw
+                <Text
+                  style={[
+                    styles.actionText,
+                    requirement.status === "withdrawn"
+                      ? styles.editActionText
+                      : styles.withdrawActionText,
+                  ]}
+                >
+                  {isUpdatingStatus
+                    ? requirement.status === "withdrawn"
+                      ? "Restoring…"
+                      : "Unlisting…"
+                    : requirement.status === "withdrawn"
+                      ? "Restore"
+                      : "Unlist"}
                 </Text>
               </Pressable>
             </View>
@@ -385,23 +440,36 @@ export function RequirementDetailsScreen() {
 
       <ConfirmSheet
         visible={showConfirm && requirement !== null}
-        title="Withdraw requirement?"
+        title="Unlist requirement?"
         message={
           requirement
             ? `${requirement.item} will be taken off the market.`
             : ""
         }
-        confirmTitle="Withdraw"
+        confirmTitle="Unlist"
         cancelTitle="Keep"
         error={error}
-        isBusy={isWithdrawing}
+        isBusy={isUpdatingStatus}
         onConfirm={() => void doWithdraw()}
         onCancel={() => {
-          if (!isWithdrawing) {
+          if (!isUpdatingStatus) {
             setShowConfirm(false);
             setError(null);
           }
         }}
+      />
+      <OpenNegotiationsSheet
+        conflict={openNegotiations}
+        isRetrying={isUpdatingStatus}
+        onClose={() => setOpenNegotiations(null)}
+        onOpenNegotiation={(negotiationId) => {
+          setOpenNegotiations(null);
+          router.push({
+            pathname: "/negotiation/[id]",
+            params: { id: negotiationId },
+          });
+        }}
+        onRetry={() => void doWithdraw()}
       />
     </>
   );
