@@ -135,7 +135,7 @@ export function OpenNegotiationsSheet({
           <Text style={styles.intro}>
             This listing has {conflict.count} open{" "}
             {conflict.count === 1 ? "negotiation" : "negotiations"}. Complete or
-            withdraw them before unlisting.
+            withdraw them first, then unlist the listing.
           </Text>
           {conflict.negotiations.map((negotiation) => (
             <View

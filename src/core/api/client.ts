@@ -82,7 +82,15 @@ export function isUnauthorizedError(e: unknown): boolean {
 
 /** Map any thrown API failure to a UI-ready message. */
 export function getFriendlyApiError(e: unknown, fallback = "Something went wrong"): string {
-  if (e instanceof ApiError) return e.message;
+  if (e instanceof ApiError) {
+    if (e.code === "LISTING_HAS_OPEN_NEGOTIATIONS") {
+      return e.message.replace(
+        "then withdraw the listing",
+        "then unlist the listing",
+      );
+    }
+    return e.message;
+  }
   if (e instanceof DOMException && e.name === "AbortError") {
     return "Request timed out. Check your connection and try again.";
   }
