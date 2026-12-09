@@ -49,7 +49,6 @@ function AvatarGlyph({ size = 22 }: { size?: number }) {
 export function AccountScreen() {
   const { session } = useAuth();
   const role = resolveBackendRole(session?.user);
-  const [notice, setNotice] = useState<string | null>(null);
   const { profile, save, isSaving, saveError, saved } = useMyProfile();
 
   const [name, setName] = useState(session?.user.name ?? "");
@@ -79,8 +78,6 @@ export function AccountScreen() {
   const roleLabel = role
     ? role.charAt(0).toUpperCase() + role.slice(1)
     : "Account";
-  const switchLabel =
-    role === "seller" ? "Switch to buyer mode" : "Switch to seller mode";
 
   function toggleChangeNumber() {
     setShowChangeNumber((v) => !v);
@@ -129,10 +126,6 @@ export function AccountScreen() {
         <ProfileHeader />
 
         <Text style={styles.title}>Account</Text>
-
-        {notice ? (
-          <FormStatus kind="info" title="Next slice" message={notice} />
-        ) : null}
 
         <View style={styles.card}>
           <View style={styles.identity}>
@@ -259,17 +252,6 @@ export function AccountScreen() {
               save({ name: name.trim(), firmName: firmName.trim(), city: city.trim() })
             }
           />
-
-          <Pressable
-            style={styles.switchButton}
-            onPress={() =>
-              setNotice("Role switching arrives in the next slice.")
-            }
-            accessibilityRole="button"
-            accessibilityLabel={switchLabel}
-          >
-            <Text style={styles.switchText}>{switchLabel}</Text>
-          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -400,19 +382,5 @@ const styles = StyleSheet.create({
   otpError: {
     fontSize: 13,
     color: colors.danger,
-  },
-  switchButton: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 20,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  switchText: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 14,
-    fontWeight: "800",
-    color: colors.text,
   },
 });

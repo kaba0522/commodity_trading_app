@@ -380,15 +380,27 @@ export function NegotiationChatScreen({
                   ? "Your offer is sent. We'll notify you when a response is received."
                   : "Waiting for reply"}
             </Text>
-            <Text style={styles.waitingSubtitle}>
-              {declinedNotice
-                ? `Waiting for ${thread.counterparty} to respond`
-                : thread.pendingOffer?.author === "you"
-                  ? "Check status in the Trades tab"
-                  : role === "seller"
-                    ? "Awaiting buyer"
-                    : "Waiting for reply"}
-            </Text>
+            {declinedNotice ? (
+              <Text style={styles.waitingSubtitle}>
+                Waiting for {thread.counterparty} to respond
+              </Text>
+            ) : thread.pendingOffer?.author === "you" ? (
+              <Text style={styles.waitingSubtitle}>
+                Check status in the{" "}
+                <Text
+                  style={styles.waitingLink}
+                  onPress={() => router.push(fallback)}
+                  accessibilityRole="link"
+                  accessibilityLabel="Trades tab"
+                >
+                  Trades tab
+                </Text>
+              </Text>
+            ) : (
+              <Text style={styles.waitingSubtitle}>
+                {role === "seller" ? "Awaiting buyer" : "Waiting for reply"}
+              </Text>
+            )}
           </View>
         ) : null}
 
@@ -805,6 +817,10 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: 2,
     textAlign: "center",
+  },
+  waitingLink: {
+    color: colors.primary,
+    textDecorationLine: "underline",
   },
   warningTitle: {
     fontSize: 14,

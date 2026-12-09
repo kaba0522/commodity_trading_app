@@ -41,9 +41,8 @@ export function CounterSheet({
   onSubmit,
 }: CounterSheetProps) {
   const minOfferPct = useMinOfferPct();
-  const [price, setPrice] = useState(() =>
-    String(Math.round((theirOffer + listedPrice) / 2)),
-  );
+  const [priceValue, setPrice] = useState<string | null>("");
+  const price = priceValue ?? "";
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const {
