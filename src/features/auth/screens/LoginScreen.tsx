@@ -26,7 +26,7 @@ export function LoginScreen() {
         end={{ x: 0, y: 1 }}
         style={[
           styles.background,
-          { top: -insets.top, bottom: -insets.bottom },
+          { top: 0, bottom: -insets.bottom },
         ]}
       />
       <ScrollView
@@ -38,7 +38,7 @@ export function LoginScreen() {
           <View
             style={[
               styles.hero,
-              { paddingTop: Math.max(0, 80 - insets.top) },
+              { paddingTop: 80 },
             ]}
           >
             <Text style={styles.welcome}>Welcome to</Text>

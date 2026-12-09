@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -8,12 +8,18 @@ import { PushNotificationsManager } from "@/features/notifications/PushNotificat
 import { colors } from "@/theme/colors";
 
 export default function RootLayout() {
+  const segments = useSegments();
+  const isLoginRoute = segments[0] === "(auth)" && segments[1] === "login";
+
   return (
     <SafeAreaProvider>
       <AuthProvider>
         <PushNotificationsManager />
         <StatusBar style="dark" />
-        <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
+        <SafeAreaView
+          edges={isLoginRoute ? ["bottom"] : ["top", "bottom"]}
+          style={styles.safeArea}
+        >
           <View style={styles.content}>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />

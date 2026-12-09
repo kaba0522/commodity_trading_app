@@ -12,6 +12,7 @@ export interface ProfileRow {
     | "/privacy-policy"
     | "/orders"
     | "/trades"
+    | "/post-req"
     | "/preferences"
     | "/bag-weight"
     | "/add-listing";
@@ -56,7 +57,13 @@ export function useProfile(role: Role | null) {
           { key: "listings", label: "My listings", href: "/add-listing" as const },
           { key: "bagweight", label: "Bag weight", href: "/bag-weight" as const },
         ]
-      : [{ key: "requirements", label: "My requirements" }]),
+      : [
+          {
+            key: "requirements",
+            label: "My requirements",
+            href: "/post-req" as const,
+          },
+        ]),
     { key: "preferences", label: "Preferences", href: "/preferences" },
   ];
 

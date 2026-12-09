@@ -54,6 +54,7 @@ export function ProfileScreen({ showBack = true }: ProfileScreenProps = {}) {
   const TAB_HREFS: ReadonlySet<string> = new Set([
     "/orders",
     "/trades",
+    "/post-req",
     "/add-listing",
     "/broker",
   ]);
