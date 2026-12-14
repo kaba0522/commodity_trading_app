@@ -143,7 +143,9 @@ function normalizeRequirement(
       ? pickString(categoryObject, "name", "title", "label")
       : "") ||
     (typeof rawCategory === "string" &&
-    !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(rawCategory)
+    !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(
+      rawCategory,
+    )
       ? rawCategory
       : "");
   const categoryId =
@@ -171,15 +173,15 @@ function normalizeRequirement(
   const nestedCommodityCategoryId =
     toId(nestedCommodityCategory?.["id"]) ??
     toId(nestedCommodityCategory?.["_id"]) ??
-    (typeof commodityCategory === "string"
-      ? toId(commodityCategory)
-      : null);
+    (typeof commodityCategory === "string" ? toId(commodityCategory) : null);
   const nestedCommodityCategoryName =
     (nestedCommodityCategory
       ? pickString(nestedCommodityCategory, "name", "title", "label")
       : "") ||
     (typeof commodityCategory === "string" &&
-    !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(commodityCategory)
+    !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(
+      commodityCategory,
+    )
       ? commodityCategory
       : "");
   const categoryName =
@@ -237,16 +239,17 @@ function normalizeRequirement(
         "userName",
         "user_name",
       ) || "Unknown buyer",
-    paymentTerms: pickString(
-      obj,
-      "paymentTerms",
-      "paymentTerm",
-      "payment",
-      "terms",
-      "payTerms",
-      "paymentTermsText",
-      "payment_terms",
-    ) || String(pickNumber(obj, "paymentTerms", "payment_terms") ?? ""),
+    paymentTerms:
+      pickString(
+        obj,
+        "paymentTerms",
+        "paymentTerm",
+        "payment",
+        "terms",
+        "payTerms",
+        "paymentTermsText",
+        "payment_terms",
+      ) || String(pickNumber(obj, "paymentTerms", "payment_terms") ?? ""),
     targetPrice:
       pickNumber(
         obj,
@@ -287,8 +290,72 @@ function normalizeRequirement(
     ),
     notes: pickString(obj, "notes", "note", "description"),
     status,
-    createdAt: pickString(obj, "createdAt", "created_at", "postedAt", "posted_at"),
+    createdAt: pickString(
+      obj,
+      "createdAt",
+      "created_at",
+      "postedAt",
+      "posted_at",
+    ),
   };
+}
+
+function normalizeRequirements(
+  records: Record<string, unknown>[],
+  categoryMaps: {
+    categoryById: ReadonlyMap<string, string>;
+    commodityToCategory: ReadonlyMap<string, string>;
+  },
+): BuyerRequirement[] {
+  const requirements = records
+    .map((record) => normalizeRequirement(record, categoryMaps))
+    .filter(
+      (requirement): requirement is BuyerRequirement => requirement !== null,
+    );
+
+  if (__DEV__ && requirements.length !== records.length) {
+    const unmapped = records.filter(
+      (record) => normalizeRequirement(record) === null,
+    );
+    console.warn("[requirements] Some BUY listings could not be mapped", {
+      received: records.length,
+      mapped: requirements.length,
+      unmappedFields: unmapped.map((record) => Object.keys(record)),
+    });
+  }
+  if (records.length > 0 && requirements.length === 0) {
+    throw new ApiError(
+      502,
+      "The server returned buyer requirements in an unsupported format.",
+    );
+  }
+  return requirements;
+}
+
+function getListingsTotalPages(raw: unknown): number {
+  if (raw && typeof raw === "object") {
+    const root = raw as Record<string, unknown>;
+    const nestedData = root["data"];
+    const nestedMeta =
+      nestedData !== null && typeof nestedData === "object"
+        ? (nestedData as Record<string, unknown>)["meta"]
+        : undefined;
+    const meta = root["meta"] ?? nestedMeta;
+    if (meta && typeof meta === "object") {
+      const totalPages = (meta as Record<string, unknown>)["totalPages"];
+      if (
+        typeof totalPages === "number" &&
+        Number.isInteger(totalPages) &&
+        totalPages >= 0
+      ) {
+        return totalPages;
+      }
+    }
+  }
+  throw new ApiError(
+    500,
+    "Unexpected buyer requirements pagination metadata returned by the server.",
+  );
 }
 
 /** Buyer post-requirement input — price is intentionally excluded for BUY. */
@@ -376,7 +443,8 @@ export const requirementsApi = {
    * - Buyer "my requirements": pass `status: "active,price_expired"` — the
    *   backend defaults `userId` to the caller for the buyer role (own rows
    *   only) and allows own non-active statuses.
-   * `limit=100` (backend max, default 20) so neither list truncates.
+   * `limit=100` (backend max, default 20) for a single page; use `listPage`
+   * for seller browse feeds that load incrementally.
    */
   async list(
     token: string,
@@ -396,35 +464,44 @@ export const requirementsApi = {
       ),
       { token },
     );
-    const records = unwrapList(raw);
     const categoryMaps = {
       categoryById: params?.categoryById ?? new Map<string, string>(),
       commodityToCategory:
         params?.commodityToCategory ?? new Map<string, string>(),
     };
-    const requirements = records
-      .map((record) => normalizeRequirement(record, categoryMaps))
-      .filter(
-        (requirement): requirement is BuyerRequirement => requirement !== null,
-      );
+    return normalizeRequirements(unwrapList(raw), categoryMaps);
+  },
 
-    if (__DEV__ && requirements.length !== records.length) {
-      const unmapped = records.filter(
-        (record) => normalizeRequirement(record) === null,
-      );
-      console.warn("[requirements] Some BUY listings could not be mapped", {
-        received: records.length,
-        mapped: requirements.length,
-        unmappedFields: unmapped.map((record) => Object.keys(record)),
-      });
-    }
-    if (records.length > 0 && requirements.length === 0) {
-      throw new ApiError(
-        502,
-        "The server returned buyer requirements in an unsupported format.",
-      );
-    }
-    return requirements;
+  /** One page of the seller's BUY-side market, with server-side buyer search. */
+  async listPage(
+    token: string,
+    page: number,
+    params: {
+      categoryById?: ReadonlyMap<string, string>;
+      commodityToCategory?: ReadonlyMap<string, string>;
+      search?: string;
+      sort?: boolean;
+    } = {},
+  ): Promise<{ requirements: BuyerRequirement[]; totalPages: number }> {
+    const raw = await apiFetch<unknown>(
+      apiUrl(
+        LISTINGS_ENDPOINTS.list("BUY", {
+          limit: 100,
+          page,
+          search: params.search,
+          sort: params.sort,
+        }),
+      ),
+      { token },
+    );
+    return {
+      requirements: normalizeRequirements(unwrapList(raw), {
+        categoryById: params.categoryById ?? new Map<string, string>(),
+        commodityToCategory:
+          params.commodityToCategory ?? new Map<string, string>(),
+      }),
+      totalPages: getListingsTotalPages(raw),
+    };
   },
 
   /**
