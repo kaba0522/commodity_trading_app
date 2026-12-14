@@ -1,6 +1,5 @@
 import { CategoryChips } from "@/components/common/CategoryChips";
 import { ChevronIcon } from "@/components/common/ChevronIcon";
-import { ExpandableGroupCard } from "@/components/common/ExpandableGroupCard";
 import { ModeToggle } from "@/components/common/ModeToggle";
 import { Button } from "@/components/ui/Button";
 import type {
@@ -10,12 +9,12 @@ import type {
 import { useBrowse } from "@/features/buyer/browse/hooks/useBrowse";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
+import { FlashList } from "@shopify/flash-list";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -27,9 +26,39 @@ interface BrowseScreenProps {
   browseBase?: BrowseBase;
 }
 
-function listingCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "listing" : "listings"}`;
+function listingCountLabel(count: number, partial = false): string {
+  return `${count}${partial ? "+" : ""} ${count === 1 ? "listing" : "listings"}`;
 }
+
+type BrowseFeedItem =
+  | {
+      kind: "categoryHeader";
+      key: string;
+      category: string;
+      first: boolean;
+    }
+  | {
+      kind: "commodityListing";
+      key: string;
+      row: BrowseRow;
+      first: boolean;
+      last: boolean;
+    }
+  | {
+      kind: "sellerHeader";
+      key: string;
+      seller: string;
+      count: number;
+      expanded: boolean;
+      partial: boolean;
+      first: boolean;
+    }
+  | {
+      kind: "sellerListing";
+      key: string;
+      row: BrowseRow;
+      last: boolean;
+    };
 
 /** Buyer/Broker Browse (`isBrowse` in Buyer App.html): By Commodity / By Seller, rows open detail. */
 export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
@@ -48,7 +77,12 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
     collapsed,
     toggleSeller,
     isLoading,
+    isLoadingMore,
     error,
+    loadMoreError,
+    hasMore,
+    loadMore,
+    retryLoadMore,
     retry,
   } = useBrowse();
 
@@ -64,6 +98,50 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
     }));
   }, [groups]);
 
+  const feedItems = useMemo((): BrowseFeedItem[] => {
+    if (mode === "commodity") {
+      return categoryGroups.flatMap((group, groupIndex) => [
+        {
+          kind: "categoryHeader" as const,
+          key: `category:${group.category}`,
+          category: group.category,
+          first: groupIndex === 0,
+        },
+        ...group.rows.map((row, index) => ({
+          kind: "commodityListing" as const,
+          key: `commodity:${row.id}`,
+          row,
+          first: index === 0,
+          last: index === group.rows.length - 1,
+        })),
+      ]);
+    }
+
+    return sellerGroups.flatMap((group, groupIndex) => {
+      const rows = group.itemGroups.flatMap((itemGroup) => itemGroup.rows);
+      const expanded = !collapsed.includes(group.seller);
+      return [
+        {
+          kind: "sellerHeader" as const,
+          key: `seller:${group.seller}`,
+          seller: group.seller,
+          count: rows.length,
+          expanded,
+          partial: hasMore,
+          first: groupIndex === 0,
+        },
+        ...(expanded
+          ? rows.map((row, index) => ({
+              kind: "sellerListing" as const,
+              key: `seller-listing:${row.id}`,
+              row,
+              last: index === rows.length - 1,
+            }))
+          : []),
+      ];
+    });
+  }, [categoryGroups, collapsed, hasMore, mode, sellerGroups]);
+
   // Deep-link from listing detail ("View all listings from X"): switch to
   // By Seller + filter.
   useEffect(() => {
@@ -72,6 +150,39 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
       setSellerSearch(sellerParam);
     }
   }, [sellerParam, setMode, setSellerSearch]);
+
+  useEffect(() => {
+    if (
+      mode !== "commodity" ||
+      category === "All" ||
+      groups.length > 0 ||
+      !hasMore ||
+      isLoading ||
+      isLoadingMore ||
+      error ||
+      loadMoreError
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      if (!cancelled) await loadMore();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    category,
+    error,
+    groups.length,
+    hasMore,
+    isLoading,
+    isLoadingMore,
+    loadMoreError,
+    loadMore,
+    mode,
+  ]);
 
   function openListing(row: BrowseRow) {
     router.push({
@@ -93,186 +204,208 @@ export function BrowseScreen({ browseBase = "/browse" }: BrowseScreenProps) {
             ? String(row.paymentTerms)
             : "",
         priceValidUntil: row.priceValidUntil ?? "",
-        sellerListingCount: String(sellerListingCounts[row.seller] ?? 1),
+        sellerListingCount: hasMore
+          ? ""
+          : String(sellerListingCounts[row.seller] ?? 1),
       },
     });
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={[styles.content, { paddingTop: spacing.md }]}
-    >
-      <View style={styles.header}>
-        <View style={styles.titleBlock}>
-          {/* <Text style={styles.eyebrow}>Buyer view</Text> */}
-          <Text style={styles.title}>Today&apos;s Rates</Text>
-        </View>
-      </View>
-      <ModeToggle
-        first="By Commodity"
-        second="By Seller"
-        value={mode === "commodity" ? "first" : "second"}
-        onChange={(v) => setMode(v === "first" ? "commodity" : "seller")}
-      />
-
-      {mode === "commodity" ? (
-        <CategoryChips
-          values={categories}
-          value={category}
-          onChange={setCategory}
-        />
-      ) : (
-        <TextInput
-          style={styles.search}
-          placeholder="Search seller name"
-          placeholderTextColor={colors.muted}
-          value={sellerSearch}
-          onChangeText={setSellerSearch}
-        />
-      )}
-
-      {isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.centerText}>Loading live listings…</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Button title="Retry" variant="secondary" onPress={retry} />
-        </View>
-      ) : mode === "commodity" ? (
-        <View style={styles.stack}>
-          {categoryGroups.map((group) => (
-            <View key={group.category} style={styles.group}>
-              <View style={styles.categoryHeader}>
-                <Text style={styles.categoryTitle} numberOfLines={1}>
-                  {group.category}
-                </Text>
-                {/* <Text style={styles.categoryCount}>
-                  {listingCountLabel(group.rows.length)}
-                </Text> */}
-              </View>
-              <View style={styles.categoryBody}>
-                {group.rows.map((row, index) => (
-                  <Pressable
-                    key={row.id}
-                    style={[
-                      styles.commodityRow,
-                      index > 0 && styles.commodityRowDivider,
-                    ]}
-                    onPress={() => openListing(row)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${row.seller}, ${row.item}${
-                      row.qualityText ? `, ${row.qualityText}` : ""
-                    }${
-                      row.sellerQuality ? `, brand ${row.sellerQuality}` : ""
-                    }, ${row.priceText} per bag`}
-                  >
-                    <View style={styles.commodityInfo}>
-                      <Text style={styles.commoditySeller} numberOfLines={1}>
-                        {row.seller}
-                      </Text>
-                      <Text style={styles.commodityMeta} numberOfLines={1}>
-                        {row.item}
-                        {row.qualityText ? ` · ${row.qualityText}` : ""}
-                        {row.sellerQuality ? ` · ${row.sellerQuality}` : ""}
-                      </Text>
-                    </View>
-                    <View style={styles.commodityPrice}>
-                      <Text style={styles.sellerListingPrice} numberOfLines={1}>
-                        {row.priceText}
-                      </Text>
-                      {/* <Text style={styles.commodityPriceCaption}>per bag</Text> */}
-                    </View>
-                    <View style={styles.requirementChevron}>
-                      <ChevronIcon />
-                    </View>
-                  </Pressable>
-                ))}
-              </View>
+    <FlashList<BrowseFeedItem>
+      data={feedItems}
+      keyExtractor={(item) => item.key}
+      contentContainerStyle={styles.content}
+      ListHeaderComponent={
+        <View style={styles.listHeader}>
+          <View style={styles.header}>
+            <View style={styles.titleBlock}>
+              <Text style={styles.title}>Today&apos;s Rates</Text>
             </View>
-          ))}
-          {categoryGroups.length === 0 ? (
-            <Text style={styles.empty}>
-              No live listings in this category yet.
-            </Text>
-          ) : null}
+          </View>
+          <ModeToggle
+            first="By Commodity"
+            second="By Seller"
+            value={mode === "commodity" ? "first" : "second"}
+            onChange={(value) =>
+              setMode(value === "first" ? "commodity" : "seller")
+            }
+          />
+          {mode === "commodity" ? (
+            <CategoryChips
+              values={categories}
+              value={category}
+              onChange={setCategory}
+            />
+          ) : (
+            <TextInput
+              style={styles.search}
+              placeholder="Search seller name"
+              placeholderTextColor={colors.muted}
+              value={sellerSearch}
+              maxLength={100}
+              onChangeText={setSellerSearch}
+            />
+          )}
         </View>
-      ) : (
-        <View style={styles.stack}>
-          {sellerGroups.map((sg) => {
-            const isCollapsed = collapsed.includes(sg.seller);
-            return (
-              <ExpandableGroupCard
-                key={sg.seller}
-                title={sg.seller}
-                meta={listingCountLabel(
-                  sg.itemGroups.reduce(
-                    (count, group) => count + group.rows.length,
-                    0,
-                  ),
-                )}
-                expanded={!isCollapsed}
-                onToggle={() => toggleSeller(sg.seller)}
-              >
-                {sg.itemGroups.flatMap((group) =>
-                  group.rows.map((row, index) => {
-                    const isLast =
-                      group === sg.itemGroups[sg.itemGroups.length - 1] &&
-                      index === group.rows.length - 1;
-                    return (
-                      <Pressable
-                        key={row.id}
-                        style={[
-                          styles.sellerListingRow,
-                          !isLast && styles.sellerListingRowBorder,
-                        ]}
-                        onPress={() => openListing(row)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${row.category} ${row.item}${
-                          row.qualityText ? `, ${row.qualityText}` : ""
-                        }${
-                          row.sellerQuality
-                            ? `, brand ${row.sellerQuality}`
-                            : ""
-                        }, ${row.priceText} per bag`}
-                      >
-                        <View style={styles.sellerListingInfo}>
-                          <Text
-                            style={styles.sellerListingTitle}
-                            numberOfLines={1}
-                          >
-                            {row.category} · {row.item}
-                          </Text>
-                          {row.qualityText || row.sellerQuality ? (
-                            <Text style={styles.sellerListingMeta}>
-                              {row.qualityText}
-                              {row.sellerQuality
-                                ? ` · ${row.sellerQuality}`
-                                : ""}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <Text style={styles.sellerListingPrice}>
-                          {row.priceText}
-                        </Text>
-                        <View style={styles.requirementChevron}>
-                          <ChevronIcon />
-                        </View>
-                      </Pressable>
-                    );
-                  }),
-                )}
-              </ExpandableGroupCard>
-            );
-          })}
-          {sellerGroups.length === 0 ? (
-            <Text style={styles.empty}>No sellers match that name.</Text>
-          ) : null}
-        </View>
-      )}
-    </ScrollView>
+      }
+      renderItem={({ item }) => {
+        if (item.kind === "categoryHeader") {
+          return (
+            <View
+              style={[
+                styles.categoryHeader,
+                !item.first && styles.categoryHeaderSpaced,
+              ]}
+            >
+              <Text style={styles.categoryTitle} numberOfLines={1}>
+                {item.category}
+              </Text>
+            </View>
+          );
+        }
+
+        if (item.kind === "commodityListing") {
+          const { row } = item;
+          return (
+            <Pressable
+              style={[
+                styles.commodityRow,
+                styles.commodityRowBorder,
+                !item.first && styles.commodityRowDivider,
+                item.last && styles.commodityRowLast,
+              ]}
+              onPress={() => openListing(row)}
+              accessibilityRole="button"
+              accessibilityLabel={`${row.seller}, ${row.item}${
+                row.qualityText ? `, ${row.qualityText}` : ""
+              }${
+                row.sellerQuality ? `, brand ${row.sellerQuality}` : ""
+              }, ${row.priceText} per bag`}
+            >
+              <View style={styles.commodityInfo}>
+                <Text style={styles.commoditySeller} numberOfLines={1}>
+                  {row.seller}
+                </Text>
+                <Text style={styles.commodityMeta} numberOfLines={1}>
+                  {row.item}
+                  {row.qualityText ? ` · ${row.qualityText}` : ""}
+                  {row.sellerQuality ? ` · ${row.sellerQuality}` : ""}
+                </Text>
+              </View>
+              <View style={styles.commodityPrice}>
+                <Text style={styles.sellerListingPrice} numberOfLines={1}>
+                  {row.priceText}
+                </Text>
+              </View>
+              <View style={styles.requirementChevron}>
+                <ChevronIcon />
+              </View>
+            </Pressable>
+          );
+        }
+
+        if (item.kind === "sellerHeader") {
+          return (
+            <Pressable
+              style={[
+                styles.sellerHeader,
+                item.first && styles.sellerHeaderFirst,
+                item.expanded && styles.sellerHeaderExpanded,
+              ]}
+              onPress={() => toggleSeller(item.seller)}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.seller}, ${listingCountLabel(item.count, item.partial)}`}
+              accessibilityState={{ expanded: item.expanded }}
+            >
+              <Text style={styles.sellerHeaderTitle} numberOfLines={1}>
+                {item.seller}
+              </Text>
+              <Text style={styles.sellerHeaderMeta} numberOfLines={1}>
+                {listingCountLabel(item.count, item.partial)}
+              </Text>
+              <ChevronIcon
+                direction={item.expanded ? "down" : "right"}
+                color={colors.primaryDark}
+                size={18}
+              />
+            </Pressable>
+          );
+        }
+
+        const { row } = item;
+        return (
+          <Pressable
+            style={[
+              styles.sellerListingRow,
+              !item.last && styles.sellerListingRowBorder,
+              item.last && styles.sellerListingRowLast,
+            ]}
+            onPress={() => openListing(row)}
+            accessibilityRole="button"
+            accessibilityLabel={`${row.category} ${row.item}${
+              row.qualityText ? `, ${row.qualityText}` : ""
+            }${
+              row.sellerQuality ? `, brand ${row.sellerQuality}` : ""
+            }, ${row.priceText} per bag`}
+          >
+            <View style={styles.sellerListingInfo}>
+              <Text style={styles.sellerListingTitle} numberOfLines={1}>
+                {row.category} · {row.item}
+              </Text>
+              {row.qualityText || row.sellerQuality ? (
+                <Text style={styles.sellerListingMeta}>
+                  {row.qualityText}
+                  {row.sellerQuality ? ` · ${row.sellerQuality}` : ""}
+                </Text>
+              ) : null}
+            </View>
+            <Text style={styles.sellerListingPrice}>{row.priceText}</Text>
+            <View style={styles.requirementChevron}>
+              <ChevronIcon />
+            </View>
+          </Pressable>
+        );
+      }}
+      onEndReached={() => void loadMore()}
+      onEndReachedThreshold={0.5}
+      ListEmptyComponent={
+        error ? (
+          <View style={styles.center}>
+            <Text style={styles.errorText}>{error}</Text>
+            <Button title="Retry" variant="secondary" onPress={retry} />
+          </View>
+        ) : isLoading || isLoadingMore ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={styles.centerText}>Loading live listings…</Text>
+          </View>
+        ) : (
+          <Text style={styles.empty}>
+            {mode === "commodity"
+              ? "No live listings in this category yet."
+              : "No sellers match that name."}
+          </Text>
+        )
+      }
+      ListFooterComponent={
+        isLoadingMore ? (
+          <ActivityIndicator
+            style={styles.paginationLoader}
+            color={colors.primary}
+          />
+        ) : loadMoreError ? (
+          <View style={styles.center}>
+            <Text style={styles.errorText}>{loadMoreError}</Text>
+            <Button
+              title="Retry"
+              variant="secondary"
+              onPress={retryLoadMore}
+            />
+          </View>
+        ) : null
+      }
+    />
   );
 }
 
@@ -281,8 +414,12 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xl,
-    gap: spacing.md,
     backgroundColor: colors.background,
+  },
+  listHeader: {
+    gap: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
   },
   titleBlock: {
     gap: 2,
@@ -312,12 +449,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.text,
   },
-  stack: {
-    gap: spacing.lg,
-  },
-  group: {
-    marginTop: 2,
-  },
   categoryHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -331,6 +462,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 8,
+  },
+  categoryHeaderSpaced: {
+    marginTop: spacing.lg,
   },
   categoryTitle: {
     flexShrink: 1,
@@ -358,9 +492,21 @@ const styles = StyleSheet.create({
     minHeight: 68,
     backgroundColor: colors.background,
   },
+  commodityRowBorder: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: colors.border,
+  },
   commodityRowDivider: {
     borderTopWidth: 1,
     borderTopColor: colors.border,
+  },
+  commodityRowLast: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
+    overflow: "hidden",
   },
   commodityBadge: {
     width: 64,
@@ -421,10 +567,54 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     backgroundColor: colors.card,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: colors.border,
   },
   sellerListingRowBorder: {
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+  },
+  sellerListingRowLast: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
+    overflow: "hidden",
+  },
+  sellerHeader: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+  },
+  sellerHeaderFirst: {
+    marginTop: 0,
+  },
+  sellerHeaderExpanded: {
+    borderBottomWidth: 0,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  },
+  sellerHeaderTitle: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.primaryDark,
+  },
+  sellerHeaderMeta: {
+    flexShrink: 0,
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.muted,
   },
   sellerListingInfo: {
     flex: 1,
@@ -460,6 +650,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     paddingVertical: spacing.xl,
+  },
+  paginationLoader: {
+    marginVertical: spacing.lg,
   },
   centerText: {
     fontSize: 13,

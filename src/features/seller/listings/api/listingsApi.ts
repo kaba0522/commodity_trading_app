@@ -215,7 +215,9 @@ function pickCategory(
   if (direct) {
     const resolved = categoryById?.get(direct);
     if (resolved) return resolved;
-    if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(direct)) {
+    if (
+      !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(direct)
+    ) {
       return direct;
     }
   }
@@ -256,7 +258,14 @@ function pickItem(
     pickString(obj, "itemName", "item_name") ||
     pickString(obj, "item", "title") ||
     nestedName(obj["commodity"]) ||
-    pickString(obj, "commodityName", "commodity_name", "productName", "product", "name");
+    pickString(
+      obj,
+      "commodityName",
+      "commodity_name",
+      "productName",
+      "product",
+      "name",
+    );
   if (direct) return direct;
   if (commodityById) {
     const mid = toStringId(obj["commodityId"] ?? obj["commodity_id"]);
@@ -266,39 +275,59 @@ function pickItem(
 }
 
 /** Best-effort catalog maps (categoryId→name, commodityId→name/category) for UUID payloads. */
-async function fetchCatalogMaps(token: string): Promise<{
+export interface ListingCatalogMaps {
   categoryById: Map<string, string>;
   commodityById: Map<string, string>;
   commodityToCategory: Map<string, string>;
-}> {
+}
+
+export interface ListingPage {
+  listings: Listing[];
+  totalPages: number;
+  catalogMaps: ListingCatalogMaps;
+}
+
+const LISTINGS_PAGE_SIZE = 100;
+
+async function fetchCatalogMaps(token: string): Promise<ListingCatalogMaps> {
   const categoryById = new Map<string, string>();
   const commodityById = new Map<string, string>();
   const commodityToCategory = new Map<string, string>();
   try {
-    const catRaw = await apiFetch<unknown>(apiUrl(COMMODITY_CATEGORIES_ENDPOINTS.list), { token });
+    const catRaw = await apiFetch<unknown>(
+      apiUrl(COMMODITY_CATEGORIES_ENDPOINTS.list),
+      { token },
+    );
     const catList = unwrapList(catRaw);
     for (const e of catList) {
       if (e && typeof e === "object") {
         const o = e as Record<string, unknown>;
         const id = toStringId(o["id"] ?? o["_id"]);
-        const name = typeof o["name"] === "string" ? (o["name"] as string).trim() : "";
+        const name =
+          typeof o["name"] === "string" ? (o["name"] as string).trim() : "";
         if (id && name) categoryById.set(id, name);
       }
     }
-    const comRaw = await apiFetch<unknown>(apiUrl(COMMODITIES_ENDPOINTS.list()), { token });
+    const comRaw = await apiFetch<unknown>(
+      apiUrl(COMMODITIES_ENDPOINTS.list()),
+      { token },
+    );
     const comList = unwrapList(comRaw);
     for (const e of comList) {
       if (e && typeof e === "object") {
         const o = e as Record<string, unknown>;
         const id = toStringId(o["id"] ?? o["_id"]);
-        const name = typeof o["name"] === "string" ? (o["name"] as string).trim() : "";
+        const name =
+          typeof o["name"] === "string" ? (o["name"] as string).trim() : "";
         if (id && name) commodityById.set(id, name);
         const cid = toStringId(o["categoryId"] ?? o["category_id"]);
         const catName =
           (o["category"] && typeof o["category"] === "object"
             ? nestedName(o["category"])
             : "") ||
-          (typeof o["categoryName"] === "string" ? String(o["categoryName"]).trim() : "");
+          (typeof o["categoryName"] === "string"
+            ? String(o["categoryName"]).trim()
+            : "");
         if (id && cid) {
           const resolved = categoryById.get(cid) || catName;
           if (resolved) commodityToCategory.set(id, resolved);
@@ -488,8 +517,13 @@ function normalizeListing(
   const bags = pickNumber(obj, "quantityBags", "bags");
   // Buyable quantity is lower than the listed quantity once trades happen.
   // Fall back to `bags` only for older payloads that omit availability.
-  const availableBags = pickNumber(obj, "availabilityBags", "availableBags") ?? bags;
-  const categoryId = pickRelatedId(obj, ["categoryId", "category_id"], "category");
+  const availableBags =
+    pickNumber(obj, "availabilityBags", "availableBags") ?? bags;
+  const categoryId = pickRelatedId(
+    obj,
+    ["categoryId", "category_id"],
+    "category",
+  );
   const commodityId = pickRelatedId(
     obj,
     ["commodityId", "commodity_id"],
@@ -513,7 +547,8 @@ function normalizeListing(
     sellerQuality: pickString(obj, "sellerQuality"),
     notes: pickString(obj, "notes"),
     paymentTerms: pickNumber(obj, "paymentTerms", "payment_terms"),
-    priceValidUntil: pickString(obj, "priceValidUntil", "price_valid_until") || null,
+    priceValidUntil:
+      pickString(obj, "priceValidUntil", "price_valid_until") || null,
     photoUrls: pickStringArray(obj, "photoUrls", "photo_urls"),
     videoUrls: pickStringArray(obj, "videoUrls", "video_urls"),
     ...(bags != null ? { bags } : {}),
@@ -580,33 +615,36 @@ export const listingsApi = {
 
   /**
    * Buyer-browse market feed: `GET /listings?side=SELL` (backend default
-   * `status=active` is exactly what the market shows). Fetch every page at
-   * the backend maximum page size so the feed isn't truncated at 100.
+   * `status=active` is exactly what the market shows). Optional search/sort
+   * are forwarded to each requested page. Callers fetch subsequent pages as
+   * needed rather than downloading the whole feed up front.
    */
-  async list(token: string): Promise<Listing[]> {
-    const [firstPage, maps] = await Promise.all([
+  async listPage(
+    token: string,
+    page: number,
+    params?: { search?: string; sort?: boolean },
+    catalogMaps?: ListingCatalogMaps,
+  ): Promise<ListingPage> {
+    const [raw, maps] = await Promise.all([
       apiFetch<unknown>(
-        apiUrl(LISTINGS_ENDPOINTS.list("SELL", { limit: 100, page: 1 })),
+        apiUrl(
+          LISTINGS_ENDPOINTS.list("SELL", {
+            ...params,
+            limit: LISTINGS_PAGE_SIZE,
+            page,
+          }),
+        ),
         { token },
       ),
-      fetchCatalogMaps(token),
+      catalogMaps ? Promise.resolve(catalogMaps) : fetchCatalogMaps(token),
     ]);
-    const out: Listing[] = [];
-    const totalPages = getListingsTotalPages(firstPage);
-    for (let page = 1; page <= totalPages; page += 1) {
-      const raw =
-        page === 1
-          ? firstPage
-          : await apiFetch<unknown>(
-              apiUrl(LISTINGS_ENDPOINTS.list("SELL", { limit: 100, page })),
-              { token },
-            );
-      for (const obj of unwrapList(raw)) {
-        const l = normalizeListing(obj, maps);
-        if (l) out.push(l);
-      }
-    }
-    return out;
+    return {
+      listings: unwrapList(raw)
+        .map((obj) => normalizeListing(obj, maps))
+        .filter((listing): listing is Listing => listing !== null),
+      totalPages: getListingsTotalPages(raw),
+      catalogMaps: maps,
+    };
   },
 
   /**
@@ -771,10 +809,14 @@ export const listingsApi = {
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       } as unknown as Blob);
     }
-    const raw = await apiUpload<unknown>(apiUrl(LISTINGS_ENDPOINTS.bulkUpload), form, {
-      token,
-      timeoutMs: 60000,
-    });
+    const raw = await apiUpload<unknown>(
+      apiUrl(LISTINGS_ENDPOINTS.bulkUpload),
+      form,
+      {
+        token,
+        timeoutMs: 60000,
+      },
+    );
     const data = unwrapOne(raw);
     const summaryRaw = (data["summary"] ?? data) as Record<string, unknown>;
     const rowsRaw = (data["rows"] ?? []) as unknown[];
@@ -786,7 +828,9 @@ export const listingsApi = {
         readyRows: num(summaryRaw["readyRows"]),
         needsReviewRows: num(
           summaryRaw["needsReviewRows"] ??
-            (Array.isArray(rowsRaw) ? rowsRaw.length - num(summaryRaw["readyRows"]) : 0),
+            (Array.isArray(rowsRaw)
+              ? rowsRaw.length - num(summaryRaw["readyRows"])
+              : 0),
         ),
       },
       rows: (Array.isArray(rowsRaw) ? rowsRaw : []) as BulkPreviewRow[],
@@ -798,27 +842,45 @@ export const listingsApi = {
    * listings or updates the seller's live duplicate (same
    * category/commodity/weight/quality). Partial success: check `failed`.
    */
-  async bulkConfirm(rows: BulkConfirmRow[], token: string): Promise<BulkConfirmResult> {
-    const raw = await apiFetch<unknown>(apiUrl(LISTINGS_ENDPOINTS.bulkConfirm), {
-      method: "POST",
-      token,
-      body: { rows },
-    });
+  async bulkConfirm(
+    rows: BulkConfirmRow[],
+    token: string,
+  ): Promise<BulkConfirmResult> {
+    const raw = await apiFetch<unknown>(
+      apiUrl(LISTINGS_ENDPOINTS.bulkConfirm),
+      {
+        method: "POST",
+        token,
+        body: { rows },
+      },
+    );
     const data = unwrapOne(raw);
     const asList = (v: unknown): Record<string, unknown>[] =>
       Array.isArray(v) ? (v as Record<string, unknown>[]) : [];
     return {
       created: asList(data["created"]).map((r) => ({
-        rowIndex: typeof r["rowIndex"] === "number" ? (r["rowIndex"] as number) : undefined,
+        rowIndex:
+          typeof r["rowIndex"] === "number"
+            ? (r["rowIndex"] as number)
+            : undefined,
         listingId: String(r["listingId"] ?? ""),
       })),
       updated: asList(data["updated"]).map((r) => ({
-        rowIndex: typeof r["rowIndex"] === "number" ? (r["rowIndex"] as number) : undefined,
+        rowIndex:
+          typeof r["rowIndex"] === "number"
+            ? (r["rowIndex"] as number)
+            : undefined,
         listingId: String(r["listingId"] ?? ""),
       })),
       failed: asList(data["failed"]).map((r) => ({
-        rowIndex: typeof r["rowIndex"] === "number" ? (r["rowIndex"] as number) : undefined,
-        reason: typeof r["reason"] === "string" ? (r["reason"] as string) : "Unknown error",
+        rowIndex:
+          typeof r["rowIndex"] === "number"
+            ? (r["rowIndex"] as number)
+            : undefined,
+        reason:
+          typeof r["reason"] === "string"
+            ? (r["reason"] as string)
+            : "Unknown error",
       })),
     };
   },

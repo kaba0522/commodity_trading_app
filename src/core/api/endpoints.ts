@@ -42,17 +42,27 @@ export const LISTINGS_ENDPOINTS = {
    * `page` is 1-based; `limit` 1–100 (default 20); `userId` UUID — sellers
    * must NOT pass another seller's id (403), and omitting it defaults to the
    * caller's own rows when the caller holds the side's role (seller→SELL,
-   * buyer→BUY).
+   * buyer→BUY); `search` matches owner name, firm name, and phone; `sort=true`
+   * groups by firm name before applying the side's default listing order.
    */
   list: (
     side: "BUY" | "SELL",
-    params?: { status?: string; limit?: number; page?: number; userId?: string },
+    params?: {
+      status?: string;
+      limit?: number;
+      page?: number;
+      userId?: string;
+      search?: string;
+      sort?: boolean;
+    },
   ) => {
     const q = new URLSearchParams({ side });
     if (params?.status) q.set("status", params.status);
     if (params?.limit) q.set("limit", String(params.limit));
     if (params?.page !== undefined) q.set("page", String(params.page));
     if (params?.userId) q.set("userId", params.userId);
+    if (params?.search?.trim()) q.set("search", params.search.trim());
+    if (params?.sort !== undefined) q.set("sort", String(params.sort));
     return `/listings?${q.toString()}`;
   },
   byId: (id: string) => `/listings/${id}`,
