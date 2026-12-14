@@ -93,7 +93,7 @@ export function OfferSheet({
           {role === "buyer" ? "Listed price" : "Buyer's target"}
         </Text>
         <Text style={styles.listedPrice}>
-          {sellerSetsPrice ? "Price not set" : priceLabel(listedPrice)}
+          {sellerSetsPrice ? "Open for offer" : priceLabel(listedPrice)}
         </Text>
         {/* <Text style={styles.listedHint}>
           {sellerSetsPrice

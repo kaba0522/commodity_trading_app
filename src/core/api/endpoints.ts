@@ -39,17 +39,19 @@ export const LISTINGS_ENDPOINTS = {
    * Backend `GET /listings` (`routes/listings.js` → `listing.service.getListings`):
    * `side` required (`SELL`/`BUY`); `status` comma-separated subset of
    * `active,price_expired,na,withdrawn,traded` (default `active` when omitted);
-   * `limit` 1–100 (default 20); `userId` UUID — sellers must NOT pass another
-   * seller's id (403), and omitting it defaults to the caller's own rows when
-   * the caller holds the side's role (seller→SELL, buyer→BUY).
+   * `page` is 1-based; `limit` 1–100 (default 20); `userId` UUID — sellers
+   * must NOT pass another seller's id (403), and omitting it defaults to the
+   * caller's own rows when the caller holds the side's role (seller→SELL,
+   * buyer→BUY).
    */
   list: (
     side: "BUY" | "SELL",
-    params?: { status?: string; limit?: number; userId?: string },
+    params?: { status?: string; limit?: number; page?: number; userId?: string },
   ) => {
     const q = new URLSearchParams({ side });
     if (params?.status) q.set("status", params.status);
     if (params?.limit) q.set("limit", String(params.limit));
+    if (params?.page !== undefined) q.set("page", String(params.page));
     if (params?.userId) q.set("userId", params.userId);
     return `/listings?${q.toString()}`;
   },

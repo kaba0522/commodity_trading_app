@@ -233,7 +233,7 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
           {isBuyer
             ? `asking ${priceLabel(seed.listedPrice)} per bag`
             : sellerPriceOpen
-              ? "target price not set"
+              ? "Open for offer"
               : `targeting ${priceLabel(seed.listedPrice)} per bag`}{" · "}
           {bagsLabel(seed.requestedBags)}
         </Text>
@@ -276,26 +276,26 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
           {isBuyer ? "Seller's ask" : "Buyer's target"}
         </Text>
         <Text style={styles.bigPrice}>
-          {sellerPriceOpen ? "Price not set" : priceLabel(seed.listedPrice)}
+          {sellerPriceOpen ? "Open for offer" : priceLabel(seed.listedPrice)}
           {!sellerPriceOpen ? <Text style={styles.perBag}> /bag</Text> : null}
         </Text>
-        <Button
-          title={
-            isBuyer
-              ? `Buy at ${priceLabel(seed.listedPrice)}`
-              : sellerPriceOpen
-                ? "Set your price"
+        {!sellerPriceOpen ? (
+          <Button
+            title={
+              isBuyer
+                ? `Buy at ${priceLabel(seed.listedPrice)}`
                 : `Offer at ${priceLabel(seed.listedPrice)}`
-          }
-          onPress={handleDirectTrade}
-          disabled={busy}
-        />
+            }
+            onPress={handleDirectTrade}
+            disabled={busy}
+          />
+        ) : null}
       </View>
 
       <Button
         title="Make an offer"
         onPress={openOffer}
-        variant="secondary"
+        variant={sellerPriceOpen ? "primary" : "secondary"}
         disabled={busy}
       />
 

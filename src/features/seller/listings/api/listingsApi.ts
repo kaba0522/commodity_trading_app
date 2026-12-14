@@ -383,6 +383,32 @@ function unwrapList(raw: unknown): Record<string, unknown>[] {
   return [];
 }
 
+function getListingsTotalPages(raw: unknown): number {
+  if (raw && typeof raw === "object") {
+    const root = raw as Record<string, unknown>;
+    const nestedData = root["data"];
+    const nestedMeta =
+      nestedData !== null && typeof nestedData === "object"
+        ? (nestedData as Record<string, unknown>)["meta"]
+        : undefined;
+    const meta = root["meta"] ?? nestedMeta;
+    if (meta && typeof meta === "object") {
+      const totalPages = (meta as Record<string, unknown>)["totalPages"];
+      if (
+        typeof totalPages === "number" &&
+        Number.isInteger(totalPages) &&
+        totalPages >= 0
+      ) {
+        return totalPages;
+      }
+    }
+  }
+  throw new ApiError(
+    500,
+    "Unexpected listings pagination metadata returned by the server.",
+  );
+}
+
 /**
  * Backend-exact owner id (`D:\Tradding_backend\prisma\schema.prisma` model
  * Listing, `listing.service serializeListing` spreads the row verbatim):
@@ -554,21 +580,31 @@ export const listingsApi = {
 
   /**
    * Buyer-browse market feed: `GET /listings?side=SELL` (backend default
-   * `status=active` is exactly what the market shows). `limit=100` (backend
-   * max, default 20) so the market isn't truncated.
+   * `status=active` is exactly what the market shows). Fetch every page at
+   * the backend maximum page size so the feed isn't truncated at 100.
    */
   async list(token: string): Promise<Listing[]> {
-    const [raw, maps] = await Promise.all([
+    const [firstPage, maps] = await Promise.all([
       apiFetch<unknown>(
-        apiUrl(LISTINGS_ENDPOINTS.list("SELL", { limit: 100 })),
+        apiUrl(LISTINGS_ENDPOINTS.list("SELL", { limit: 100, page: 1 })),
         { token },
       ),
       fetchCatalogMaps(token),
     ]);
     const out: Listing[] = [];
-    for (const obj of unwrapList(raw)) {
-      const l = normalizeListing(obj, maps);
-      if (l) out.push(l);
+    const totalPages = getListingsTotalPages(firstPage);
+    for (let page = 1; page <= totalPages; page += 1) {
+      const raw =
+        page === 1
+          ? firstPage
+          : await apiFetch<unknown>(
+              apiUrl(LISTINGS_ENDPOINTS.list("SELL", { limit: 100, page })),
+              { token },
+            );
+      for (const obj of unwrapList(raw)) {
+        const l = normalizeListing(obj, maps);
+        if (l) out.push(l);
+      }
     }
     return out;
   },

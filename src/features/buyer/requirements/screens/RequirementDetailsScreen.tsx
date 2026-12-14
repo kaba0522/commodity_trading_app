@@ -33,7 +33,7 @@ function statusLabel(status?: BuyerRequirement["status"]): string {
     case "price_expired":
       return "Price expired";
     case "na":
-      return "Price not set";
+      return "Open for offer";
     case "withdrawn":
       return "Unlisted";
     case "traded":
@@ -354,7 +354,7 @@ export function RequirementDetailsScreen() {
                 <Text style={styles.price}>
                   {requirement.targetPrice > 0
                     ? `₹${requirement.targetPrice.toLocaleString("en-IN")}`
-                    : "Open to offers"}
+                    : "Open for offer"}
                 </Text>
                 {requirement.targetPrice > 0 ? (
                   <Text style={styles.priceUnit}>per bag</Text>
