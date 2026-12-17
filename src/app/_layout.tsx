@@ -18,7 +18,10 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <SafeAreaView
           edges={isLoginRoute ? ["bottom"] : ["top", "bottom"]}
-          style={styles.safeArea}
+          style={[
+            styles.safeArea,
+            isLoginRoute ? styles.loginSafeArea : null,
+          ]}
         >
           <View style={styles.content}>
             <Stack screenOptions={{ headerShown: false }}>
@@ -41,6 +44,9 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  loginSafeArea: {
+    backgroundColor: "#FFFFFF",
   },
   content: {
     flex: 1,

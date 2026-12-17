@@ -100,15 +100,18 @@ const styles = StyleSheet.create({
   },
   prefix: {
     fontSize: 15,
+    lineHeight: 22,
     fontWeight: "600",
     color: "#333940",
   },
   input: {
     flex: 1,
-    minHeight: 22,
+    height: 22,
     padding: 0,
     fontSize: 15,
+    lineHeight: 22,
     color: "#14181F",
+    textAlignVertical: "center",
   },
   inputError: {
     borderBottomColor: colors.danger,

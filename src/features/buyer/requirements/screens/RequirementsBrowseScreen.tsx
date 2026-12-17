@@ -396,6 +396,8 @@ const styles = StyleSheet.create({
   },
   search: {
     backgroundColor: colors.searchBg,
+    borderWidth: 1,
+    borderColor: colors.searchBorder,
     borderRadius: 10,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,

@@ -1,4 +1,5 @@
 import { BackButton } from "@/components/common/BackButton";
+import { ChevronIcon } from "@/components/common/ChevronIcon";
 import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { getFriendlyApiError } from "@/core/api/client";
@@ -219,23 +220,20 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
         }
         fallback={fallback}
       />
-      <Text style={styles.title}>Negotiate</Text>
+      <Text style={styles.title}>{isBuyer ? "Negotiate" : "Buyer Requirement"}</Text>
 
       {formError ? <FormStatus kind="error" message={formError} /> : null}
 
       <View style={styles.card}>
-        <Text style={styles.kicker}>
-          {isBuyer ? "Listing" : "Buyer requirement"}
-        </Text>
+        {isBuyer ? <Text style={styles.kicker}>Listing</Text> : null}
         <Text style={styles.item}>{seed.item}</Text>
         <Text style={styles.muted}>
           {seed.counterparty} ·{" "}
           {isBuyer
-            ? `asking ${priceLabel(seed.listedPrice)} per bag`
+            ? `asking ${priceLabel(seed.listedPrice)} per bag · ${bagsLabel(seed.requestedBags)}`
             : sellerPriceOpen
-              ? "Open for offer"
-              : `targeting ${priceLabel(seed.listedPrice)} per bag`}{" · "}
-          {bagsLabel(seed.requestedBags)}
+              ? bagsLabel(seed.requestedBags)
+              : `targeting ${priceLabel(seed.listedPrice)} per bag · ${bagsLabel(seed.requestedBags)}`}
         </Text>
 
         {seed.quality ? <Text style={styles.muted}>Quality: {seed.quality}</Text> : null}
@@ -251,35 +249,40 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
           <Text style={styles.muted}>Location: {seed.location}</Text>
         ) : null}
         {seed.notes ? <Text style={styles.muted}>Notes: {seed.notes}</Text> : null}
-
-        {!isBuyer ? (
-          <Pressable
-            onPress={() =>
-              router.push({
-                pathname: "/requirements",
-                params: { buyer: seed.counterparty },
-              })
-            }
-            style={styles.buyerBox}
-            accessibilityRole="button"
-            accessibilityLabel={`View all requirements from ${seed.counterparty}`}
-          >
-            <Text style={styles.buyerBoxText}>
-              View all requirements from {seed.counterparty}
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
 
-      <View style={styles.priceCard}>
-        <Text style={styles.kicker}>
-          {isBuyer ? "Seller's ask" : "Buyer's target"}
-        </Text>
-        <Text style={styles.bigPrice}>
-          {sellerPriceOpen ? "Open for offer" : priceLabel(seed.listedPrice)}
-          {!sellerPriceOpen ? <Text style={styles.perBag}> /bag</Text> : null}
-        </Text>
-        {!sellerPriceOpen ? (
+      {!isBuyer ? (
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: "/requirements",
+              params: { buyer: seed.counterparty },
+            })
+          }
+          style={styles.buyerCard}
+          accessibilityRole="button"
+          accessibilityLabel={`View all requirements from ${seed.counterparty}`}
+        >
+          <View style={styles.buyerCardCopy}>
+            <Text style={styles.buyerCardName}>
+              Buyer: {seed.counterparty}
+            </Text>
+            <Text style={styles.buyerCardAction}>View all requirements</Text>
+          </View>
+          <ChevronIcon color={colors.muted} size={18} />
+        </Pressable>
+      ) : null}
+
+      {isBuyer || !sellerPriceOpen ? (
+        <View style={styles.priceCard}>
+          <Text style={styles.kicker}>
+            {isBuyer ? "Seller's ask" : "Buyer's target"}
+          </Text>
+          <Text style={styles.bigPrice}>
+            {priceLabel(seed.listedPrice)}
+            <Text style={styles.perBag}> /bag</Text>
+          </Text>
+          {!sellerPriceOpen ? (
           <Button
             title={
               isBuyer
@@ -289,8 +292,9 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
             onPress={handleDirectTrade}
             disabled={busy}
           />
-        ) : null}
-      </View>
+          ) : null}
+        </View>
+      ) : null}
 
       <Button
         title="Make an offer"
@@ -415,17 +419,28 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors.muted,
   },
-  buyerBox: {
-    borderRadius: 10,
+  buyerCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: spacing.md,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    backgroundColor: colors.card,
   },
-  buyerBoxText: {
-    fontSize: 12.5,
-    fontWeight: "600",
-    color: colors.primary,
+  buyerCardCopy: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  buyerCardName: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  buyerCardAction: {
+    fontSize: 12,
+    color: colors.muted,
   },
   priceCard: {
     gap: spacing.sm,

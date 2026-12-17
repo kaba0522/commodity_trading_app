@@ -65,10 +65,15 @@ export function LoginScreen() {
           </View>
           <View style={styles.bottomSpacer} />
           <View style={styles.footer}>
-            <Text style={styles.legal}>
-              By continuing, you agree to our{" "}
+            <Text
+              style={styles.legal}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              By continuing you agree to our{" "}
               <Text style={styles.legalLink}>Terms of Service</Text> and{" "}
-              <Text style={styles.legalLink}>Privacy Policy</Text>.
+              <Text style={styles.legalLink}>Privacy Policy</Text>
             </Text>
           </View>
         </View>
@@ -130,7 +135,7 @@ const styles = StyleSheet.create({
     minHeight: 20,
   },
   footer: {
-    paddingHorizontal: 28,
+    paddingHorizontal: 8,
     paddingBottom: 24,
     alignItems: "center",
   },
@@ -141,7 +146,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   legalLink: {
-    textDecorationLine: "underline",
     color: "#94A0AD",
   },
 });

@@ -88,19 +88,14 @@ export function OfferSheet({
 
   return (
     <Sheet visible={visible} title="Make an offer" onClose={onClose}>
-      <View style={styles.listedCard}>
-        <Text style={styles.listedKicker}>
-          {role === "buyer" ? "Listed price" : "Buyer's target"}
-        </Text>
-        <Text style={styles.listedPrice}>
-          {sellerSetsPrice ? "Open for offer" : priceLabel(listedPrice)}
-        </Text>
-        {/* <Text style={styles.listedHint}>
-          {sellerSetsPrice
-            ? "Set the price you want to offer."
-            : `Minimum ${priceLabel(offerFloor(listedPrice))} (90% of listed price)`}
-        </Text> */}
-      </View>
+      {!sellerSetsPrice ? (
+        <View style={styles.listedCard}>
+          <Text style={styles.listedKicker}>
+            {role === "buyer" ? "Listed price" : "Buyer's target"}
+          </Text>
+          <Text style={styles.listedPrice}>{priceLabel(listedPrice)}</Text>
+        </View>
+      ) : null}
 
       <PriceField
         label={priceLabelText}
