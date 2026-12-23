@@ -65,12 +65,7 @@ export function LoginScreen() {
           </View>
           <View style={styles.bottomSpacer} />
           <View style={styles.footer}>
-            <Text
-              style={styles.legal}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-            >
+            <Text style={styles.legal}>
               By continuing you agree to our{" "}
               <Text style={styles.legalLink}>Terms of Service</Text> and{" "}
               <Text style={styles.legalLink}>Privacy Policy</Text>
@@ -140,6 +135,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   legal: {
+    width: "100%",
     fontSize: 12,
     lineHeight: 18,
     color: "#94A0AD",

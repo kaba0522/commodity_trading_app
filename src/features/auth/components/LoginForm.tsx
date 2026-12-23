@@ -111,6 +111,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: "#14181F",
+    textAlign: "center",
     textAlignVertical: "center",
   },
   inputError: {
