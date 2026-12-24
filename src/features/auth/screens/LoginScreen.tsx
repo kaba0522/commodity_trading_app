@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     minHeight: 20,
   },
   footer: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 20,
     paddingBottom: 24,
     alignItems: "center",
   },
@@ -146,6 +146,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   legalLink: {
-    color: "#94A0AD",
+    color: "#2F6FEB",
+    fontWeight: "600",
+    textDecorationLine: "underline",
   },
 });

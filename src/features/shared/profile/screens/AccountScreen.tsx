@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +11,7 @@ import { router } from "expo-router";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
+import { DeleteAccountDialog } from "@/features/shared/profile/components/DeleteAccountDialog";
 import { getFriendlyApiError } from "@/core/api/client";
 import { authService } from "@/core/auth/authService";
 import { resolveBackendRole } from "@/core/auth/roleStore";
@@ -77,6 +77,7 @@ export function AccountScreen() {
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -134,20 +135,8 @@ export function AccountScreen() {
 
   function confirmDeleteAccount() {
     setMenuOpen(false);
-    Alert.alert(
-      "Delete account?",
-      "This will permanently delete your account and data. This action cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            void deleteAccount();
-          },
-        },
-      ],
-    );
+    setDeleteError(null);
+    setDeleteConfirmOpen(true);
   }
 
   return (
@@ -198,10 +187,6 @@ export function AccountScreen() {
         />
 
         <Text style={styles.title}>Account</Text>
-
-        {deleteError ? (
-          <FormStatus kind="error" title="Could not delete account" message={deleteError} />
-        ) : null}
 
         <View style={styles.card}>
           <View style={styles.identity}>
@@ -330,6 +315,16 @@ export function AccountScreen() {
           />
         </View>
       </ScrollView>
+
+      <DeleteAccountDialog
+        visible={deleteConfirmOpen}
+        isBusy={deleting}
+        error={deleteError}
+        onConfirm={() => void deleteAccount()}
+        onCancel={() => {
+          if (!deleting) setDeleteConfirmOpen(false);
+        }}
+      />
     </View>
   );
 }

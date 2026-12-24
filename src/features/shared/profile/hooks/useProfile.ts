@@ -45,7 +45,7 @@ export function useProfile(role: Role | null) {
   const main: ProfileRow[] = [
     { key: "account", label: "Account", href: "/account" },
     { key: "payment", label: "Payment terms", href: "/payment-terms" },
-    { key: "terms-status", label: "Terms of Service", href: "/firm-terms" },
+    { key: "terms-status", label: "Terms of Trade", href: "/firm-terms" },
     {
       key: "trades",
       label: "Past trades",
