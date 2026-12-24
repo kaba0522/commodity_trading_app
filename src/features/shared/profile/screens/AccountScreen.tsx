@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -7,6 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { router } from "expo-router";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
@@ -16,6 +18,7 @@ import { resolveBackendRole } from "@/core/auth/roleStore";
 import { formatPhoneDisplay, normalizeIndianPhone } from "@/core/utils/validation";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ProfileHeader } from "@/features/shared/profile/components/ProfileHeader";
+import { profileApi } from "@/features/shared/profile/api/profileApi";
 import { useMyProfile } from "@/features/shared/profile/hooks/useMyProfile";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
@@ -47,7 +50,7 @@ function AvatarGlyph({ size = 22 }: { size?: number }) {
  * only change through OTP re-verification.
  */
 export function AccountScreen() {
-  const { session } = useAuth();
+  const { session, signOut, runWithAuth } = useAuth();
   const role = resolveBackendRole(session?.user);
   const { profile, save, isSaving, saveError, saved } = useMyProfile();
 
@@ -73,6 +76,9 @@ export function AccountScreen() {
   const [otpSending, setOtpSending] = useState(false);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const displayName = firmName.trim() || name.trim() || "Account";
   const roleLabel = role
@@ -111,6 +117,39 @@ export function AccountScreen() {
     }
   }
 
+  async function deleteAccount() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await runWithAuth((token) => profileApi.deleteMe(token));
+      await signOut();
+      router.replace("/login");
+    } catch (e) {
+      setDeleteError(getFriendlyApiError(e, "Could not delete your account"));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function confirmDeleteAccount() {
+    setMenuOpen(false);
+    Alert.alert(
+      "Delete account?",
+      "This will permanently delete your account and data. This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            void deleteAccount();
+          },
+        },
+      ],
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -122,10 +161,47 @@ export function AccountScreen() {
             paddingBottom: spacing.xl,
           },
         ]}
+        keyboardShouldPersistTaps="handled"
+        onScrollBeginDrag={() => setMenuOpen(false)}
       >
-        <ProfileHeader />
+        <ProfileHeader
+          right={
+            <View style={styles.menuWrap}>
+              <Pressable
+                style={({ pressed }) => [styles.menuButton, pressed && styles.menuButtonPressed]}
+                onPress={() => setMenuOpen((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel="Account options"
+                accessibilityHint="Opens account actions"
+                accessibilityState={{ expanded: menuOpen }}
+                hitSlop={8}
+              >
+                <Text style={styles.menuButtonText}>⋯</Text>
+              </Pressable>
+              {menuOpen ? (
+                <View style={styles.menu}>
+                  <Pressable
+                    style={styles.menuItem}
+                    onPress={confirmDeleteAccount}
+                    disabled={deleting}
+                    accessibilityRole="button"
+                    accessibilityLabel="Delete account"
+                  >
+                    <Text style={styles.menuItemDanger}>
+                      {deleting ? "Deleting..." : "Delete account"}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          }
+        />
 
         <Text style={styles.title}>Account</Text>
+
+        {deleteError ? (
+          <FormStatus kind="error" title="Could not delete account" message={deleteError} />
+        ) : null}
 
         <View style={styles.card}>
           <View style={styles.identity}>
@@ -277,6 +353,54 @@ const styles = StyleSheet.create({
     fontSize: 27,
     fontWeight: "800",
     color: colors.text,
+  },
+  menuWrap: {
+    position: "relative",
+    zIndex: 20,
+  },
+  menuButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  menuButtonPressed: {
+    backgroundColor: colors.primaryTint,
+  },
+  menuButtonText: {
+    fontSize: 22,
+    lineHeight: 24,
+    color: colors.text,
+    fontWeight: "700",
+  },
+  menu: {
+    position: "absolute",
+    top: 48,
+    right: 0,
+    minWidth: 170,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingVertical: 4,
+    shadowColor: colors.text,
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  menuItem: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  menuItemDanger: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.danger,
   },
   card: {
     gap: spacing.md,

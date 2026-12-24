@@ -138,4 +138,12 @@ export const profileApi = {
     });
     return normalizeProfile(raw);
   },
+
+  /** Permanently delete the caller's account. */
+  async deleteMe(token: string): Promise<void> {
+    await apiFetch<unknown>(apiUrl(USERS_ENDPOINTS.me), {
+      method: "DELETE",
+      token,
+    });
+  },
 };

@@ -1,8 +1,7 @@
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { BackButton } from "@/components/common/BackButton";
-import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
 import { resolveBackendRole } from "@/core/auth/roleStore";
 import { ProfileRow } from "@/features/shared/profile/components/ProfileRow";
@@ -13,6 +12,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { formatPhoneDisplay } from "@/core/utils/validation";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
+import { fonts } from "@/theme/typography";
 
 /** Common profile (`isProfile` in both prototypes), parameterized by role. */
 interface ProfileScreenProps {
@@ -23,7 +23,7 @@ interface ProfileScreenProps {
 export function ProfileScreen({ showBack = true }: ProfileScreenProps = {}) {
   const { session, signOut, runWithAuth, mergeSessionUser } = useAuth();
   const role = resolveBackendRole(session?.user);
-  const { main, share, legal } = useProfile(role);
+  const { main, notifications, legal } = useProfile(role);
   const [notice, setNotice] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -122,18 +122,32 @@ export function ProfileScreen({ showBack = true }: ProfileScreenProps = {}) {
       </View>
 
       <View style={styles.card}>
-        {share.map((row, i) => (
-          <ProfileRow key={row.key} row={row} last={i === share.length - 1} onPress={handleRow} />
+        {notifications.map((row, i) => (
+          <ProfileRow
+            key={row.key}
+            row={row}
+            last={i === notifications.length - 1}
+            onPress={handleRow}
+          />
         ))}
       </View>
 
       <View style={styles.card}>
         {legal.map((row, i) => (
-          <ProfileRow key={row.key} row={row} last={i === legal.length - 1} onPress={handleRow} />
+          <ProfileRow key={row.key} row={row} last={false} onPress={handleRow} />
         ))}
+        <Pressable
+          style={({ pressed }) => [styles.logoutRow, pressed && styles.logoutPressed]}
+          onPress={handleSignOut}
+          disabled={signingOut}
+          accessibilityRole="button"
+          accessibilityLabel="Log out"
+        >
+          <Text style={styles.logoutText}>
+            {signingOut ? "Logging out…" : "Log out"}
+          </Text>
+        </Pressable>
       </View>
-
-      <Button title={signingOut ? "Signing out…" : "Sign out"} variant="ghost" onPress={handleSignOut} />
     </ScrollView>
     </View>
   );
@@ -207,5 +221,25 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 12,
     overflow: "hidden",
+  },
+  logoutRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-start",
+    minHeight: 52,
+    backgroundColor: colors.card,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  logoutPressed: {
+    backgroundColor: colors.dangerBg,
+  },
+  logoutText: {
+    fontFamily: fonts.body,
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.danger,
   },
 });

@@ -114,13 +114,10 @@ export function ThreadMessage({ message, role, bagsNeeded }: ThreadMessageProps)
     );
   }
 
-  const text = message.text ?? message.note;
-  if (!text?.trim()) return null;
-
   return (
     <View style={[styles.row, mine ? styles.rowRight : styles.rowLeft]}>
       <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
-        <Text style={styles.bubbleText}>{text}</Text>
+        <Text style={styles.bubbleText}>{message.text ?? message.note}</Text>
         <Text style={styles.timeBubble}>{message.time}</Text>
       </View>
     </View>

@@ -13,7 +13,7 @@ export interface ProfileRow {
     | "/orders"
     | "/trades"
     | "/post-req"
-    | "/preferences"
+    | "/notifications"
     | "/bag-weight"
     | "/add-listing";
   /** Small tag shown before the chevron (e.g. ToS status). */
@@ -31,16 +31,15 @@ export function useProfile(role: Role | null) {
     const main: ProfileRow[] = [
       { key: "account", label: "Account", href: "/account" },
       { key: "trades", label: "My trades", href: "/trades" },
-      { key: "preferences", label: "Preferences", href: "/preferences" },
     ];
-    const share: ProfileRow[] = [
-      { key: "share", label: "Share with your friends" },
+    const notifications: ProfileRow[] = [
+      { key: "notifications", label: "Notifications", href: "/notifications" },
     ];
     const legal: ProfileRow[] = [
       { key: "privacy", label: "Privacy policy", href: "/privacy-policy" },
       { key: "terms", label: "Terms of Service", href: "/platform-terms" },
     ];
-    return { main, share, legal };
+    return { main, notifications, legal };
   }
 
   const main: ProfileRow[] = [
@@ -54,8 +53,16 @@ export function useProfile(role: Role | null) {
     },
     ...(role === "seller"
       ? [
-          { key: "listings", label: "My listings", href: "/add-listing" as const },
-          { key: "bagweight", label: "Bag weight", href: "/bag-weight" as const },
+          {
+            key: "listings",
+            label: "My listings",
+            href: "/add-listing" as const,
+          },
+          {
+            key: "bagweight",
+            label: "Bag weight",
+            href: "/bag-weight" as const,
+          },
         ]
       : [
           {
@@ -64,11 +71,10 @@ export function useProfile(role: Role | null) {
             href: "/post-req" as const,
           },
         ]),
-    { key: "preferences", label: "Preferences", href: "/preferences" },
   ];
 
-  const share: ProfileRow[] = [
-    { key: "share", label: "Share with your friends" },
+  const notifications: ProfileRow[] = [
+    { key: "notifications", label: "Notifications", href: "/notifications" },
   ];
 
   const legal: ProfileRow[] = [
@@ -76,5 +82,5 @@ export function useProfile(role: Role | null) {
     { key: "terms", label: "Terms of Service", href: "/platform-terms" },
   ];
 
-  return { main, share, legal };
+  return { main, notifications, legal };
 }
