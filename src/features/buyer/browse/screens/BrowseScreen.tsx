@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 14,
     color: colors.text,
-    textAlign: "center",
+    textAlign: "left",
   },
   categoryHeader: {
     flexDirection: "row",

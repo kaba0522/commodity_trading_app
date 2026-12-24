@@ -403,6 +403,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 14,
     color: colors.text,
+    textAlign: "left",
   },
   groupHeader: {
     backgroundColor: colors.surface,
