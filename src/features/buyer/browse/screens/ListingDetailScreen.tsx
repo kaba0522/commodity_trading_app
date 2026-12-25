@@ -16,6 +16,7 @@ import { FIRM_TERMS } from "@/features/negotiation/constants";
 import { useStartNegotiation } from "@/features/negotiation/hooks/useStartNegotiation";
 import { useFirmNameGuard } from "@/features/shared/profile/context/FirmNameGuard";
 import {
+  existingNegotiationId,
   getPartialFillInfo,
   isOfferWindowOpen,
   numberParam,
@@ -70,7 +71,7 @@ function priceExpiryLabel(value: string | null | undefined): string {
 */
 
 function itemLabel(listing: Listing): string {
-  return [listing.item, listing.quality].filter(Boolean).join(" · ");
+  return [listing.item, listing.quality].filter(Boolean).join(" Â· ");
 }
 
 interface ListingDetailScreenProps {
@@ -81,7 +82,7 @@ interface ListingDetailScreenProps {
 }
 
 /**
- * Buyer/Broker listing detail (FE doc §2). Buy and make-offer now start the
+ * Buyer/Broker listing detail (FE doc Â§2). Buy and make-offer now start the
  * shared negotiation state machine; sheets and the partial-availability dialog
  * overlay this screen instead of navigating to a separate entry screen.
  */
@@ -113,6 +114,7 @@ export function ListingDetailScreen({
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [partial, setPartial] = useState<PartialFillInfo | null>(null);
+  const [existingThreadId, setExistingThreadId] = useState<string | null>(null);
 
   const requestedBags = numberParam(params.requestedBags, 0);
   const forceClosed = stringParam(params.simulateCutoff) === "1";
@@ -138,6 +140,7 @@ export function ListingDetailScreen({
 
   function openOffer() {
     setFormError(null);
+    setExistingThreadId(null);
     if (isOfferWindowOpen(new Date(), forceClosed)) setOfferOpen(true);
     else setCutoffOpen(true);
   }
@@ -153,15 +156,25 @@ export function ListingDetailScreen({
       setQtyOpen(false);
       return true;
     }
+    const existingId = existingNegotiationId(e);
+    if (existingId) {
+      setExistingThreadId(existingId);
+      setFormError(getFriendlyApiError(e, "You already have an open negotiation on this listing."));
+      // Close the sheet so the error and action are visible on the page.
+      setOfferOpen(false);
+      return true;
+    }
     const info = getPartialFillInfo(e);
     if (info) {
       setPartial({ ...info, requested: info.requested ?? attemptedBags });
       setFormError(null);
+      setExistingThreadId(null);
       // Swap the offer sheet for the quantity dialog instead of stacking modals.
       setOfferOpen(false);
       setQtyOpen(true);
       return true;
     }
+    setExistingThreadId(null);
     setFormError(getFriendlyApiError(e, fallbackMessage));
     return false;
   }
@@ -170,6 +183,7 @@ export function ListingDetailScreen({
     if (!listing) return;
     setBusy(true);
     setFormError(null);
+    setExistingThreadId(null);
     try {
       const thread = await start({
         listingId: String(listing.id),
@@ -178,7 +192,7 @@ export function ListingDetailScreen({
         note: draft.note,
         voice: draft.voiceNote,
       });
-      // Dismiss the native modal before navigating — it would otherwise stay
+      // Dismiss the native modal before navigating â€” it would otherwise stay
       // presented on top of the negotiation chat.
       setOfferOpen(false);
       router.push({ pathname: "/negotiation/[id]", params: { id: thread.id } });
@@ -249,7 +263,7 @@ export function ListingDetailScreen({
       {isLoading && !listing ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.muted}>Loading listing…</Text>
+          <Text style={styles.muted}>Loading listingâ€¦</Text>
         </View>
       ) : error && !listing ? (
         <View style={styles.center}>
@@ -277,7 +291,20 @@ export function ListingDetailScreen({
             </View> */}
           </View>
 
-          {formError ? <FormStatus kind="error" message={formError} /> : null}
+          {formError && (!offerOpen || existingThreadId) ? (
+            <View style={styles.errorBlock}>
+              <FormStatus kind="error" message={formError} />
+              {existingThreadId ? (
+                <Button
+                  title="Open existing negotiation"
+                  variant="secondary"
+                  onPress={() => {
+                    router.push({ pathname: "/negotiation/[id]", params: { id: existingThreadId } });
+                  }}
+                />
+              ) : null}
+            </View>
+          ) : null}
 
           {readOnly ? (
             <FormStatus
@@ -596,4 +623,11 @@ const styles = StyleSheet.create({
     color: colors.danger,
     textAlign: "center",
   },
+  errorBlock: {
+    gap: spacing.sm,
+  },
 });
+
+
+
+

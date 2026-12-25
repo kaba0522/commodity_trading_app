@@ -11,6 +11,7 @@ import { FIRM_TERMS } from "@/features/negotiation/constants";
 import { useStartNegotiation } from "@/features/negotiation/hooks/useStartNegotiation";
 import { useFirmNameGuard } from "@/features/shared/profile/context/FirmNameGuard";
 import {
+  existingNegotiationId,
   getPartialFillInfo,
   isOfferWindowOpen,
   numberParam,
@@ -83,6 +84,7 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [partial, setPartial] = useState<PartialFillInfo | null>(null);
+  const [existingThreadId, setExistingThreadId] = useState<string | null>(null);
 
   const isBuyer = role === "buyer";
   const sellerPriceOpen = !isBuyer && seed.listedPrice <= 0;
@@ -97,6 +99,7 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
   function openOffer() {
     if (offersAllowed()) {
       setFormError(null);
+      setExistingThreadId(null);
       setOfferOpen(true);
     }
   }
@@ -116,15 +119,24 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
       setQtyOpen(false);
       return true;
     }
+    const existingId = existingNegotiationId(e);
+    if (existingId) {
+      setExistingThreadId(existingId);
+      setFormError(getFriendlyApiError(e, "You already have an open negotiation on this listing."));
+      setOfferOpen(false);
+      return true;
+    }
     const info = getPartialFillInfo(e);
     if (info) {
       setPartial({ ...info, requested: info.requested ?? attemptedBags });
       setFormError(null);
+      setExistingThreadId(null);
       // Swap the offer sheet for the quantity dialog instead of stacking modals.
       setOfferOpen(false);
       setQtyOpen(true);
       return true;
     }
+    setExistingThreadId(null);
     setFormError(getFriendlyApiError(e, fallbackMessage));
     return false;
   }
@@ -140,6 +152,7 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
     }
     setBusy(true);
     setFormError(null);
+    setExistingThreadId(null);
     try {
       const thread = await start({
         listingId: listingId(),
@@ -234,7 +247,21 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
       />
       <Text style={styles.title}>{isBuyer ? "Negotiate" : "Buyer Requirement"}</Text>
 
-      {formError ? <FormStatus kind="error" message={formError} /> : null}
+      {formError ? (
+        <View style={styles.errorBlock}>
+          <FormStatus kind="error" message={formError} />
+          {existingThreadId ? (
+            <Button
+              title="Open existing negotiation"
+              variant="secondary"
+              onPress={() => {
+                setOfferOpen(false);
+                router.push({ pathname: "/negotiation/[id]", params: { id: existingThreadId } });
+              }}
+            />
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         {isBuyer ? <Text style={styles.kicker}>Listing</Text> : null}
@@ -477,5 +504,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.card,
+  },
+  errorBlock: {
+    gap: spacing.sm,
   },
 });

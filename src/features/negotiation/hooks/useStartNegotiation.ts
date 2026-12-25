@@ -45,11 +45,12 @@ export function useStartNegotiation() {
             defaultRole,
           );
         } catch (error) {
-          // §22D: NEGOTIATION_EXISTS tells us which thread is already open.
-          // Re-open it instead of surfacing "already have an open negotiation".
+          // NEGOTIATION_EXISTS means the user already has an open thread for this listing.
+          // Surface the error (with the existing negotiation id attached) so the UI can
+          // show a clear message and offer to open the existing negotiation.
           const existingId = existingNegotiationId(error);
-          if (existingId) {
-            return negotiationApi.getById(existingId, token, currentUserId, defaultRole);
+          if (existingId && error instanceof Error) {
+            (error as Error & { existingNegotiationId?: string }).existingNegotiationId = existingId;
           }
           throw error;
         }
