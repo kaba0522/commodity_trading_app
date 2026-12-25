@@ -18,6 +18,8 @@ export interface User {
   defaultPaymentTerms: number | null;
   /** Default bag weight in kg, PATCH /users/me. */
   defaultWeightKg: number | null;
+  /** GSTIN (15 alphanumeric chars, stored uppercase). Null until set; cannot be cleared once filled. */
+  gstin: string | null;
   /** Account standing, e.g. `active` — server-managed, read-only. */
   status: string | null;
 }

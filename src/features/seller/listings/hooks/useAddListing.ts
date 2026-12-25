@@ -1,5 +1,6 @@
 import { getFriendlyApiError } from "@/core/api/client";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useFirmNameGuard } from "@/features/shared/profile/context/FirmNameGuard";
 import { listingsApi } from "@/features/seller/listings/api/listingsApi";
 import {
   addListingSchema,
@@ -73,6 +74,7 @@ export function useAddListing(
   relistListingId?: string,
 ) {
   const { runWithAuth, session } = useAuth();
+  const handleFirmNameRequired = useFirmNameGuard();
   const defaultPaymentTerms = session?.user.defaultPaymentTerms ?? null;
   const [values, setValues] = useState<AddListingValues>(() => ({
     ...INITIAL_VALUES,
@@ -201,7 +203,7 @@ export function useAddListing(
   }, [defaultPaymentTerms]);
 
   /** Validates, then creates or updates the seller listing. */
-  async function submit(): Promise<boolean> {
+  async function submit(onCreated?: () => void): Promise<boolean> {
     setError(null);
     setSuccess(null);
     const parsed = editListingId
@@ -308,9 +310,13 @@ export function useAddListing(
             ? `Listing published: ${created.item} at Rs.${created.price.toLocaleString("en-IN")} per bag.`
             : `Listing published: ${created.item} (open to offers).`,
         );
+        onCreated?.();
       }
       return true;
     } catch (e) {
+      if (handleFirmNameRequired(e, setError, () => submit(onCreated))) {
+        return false;
+      }
       setError(
         getFriendlyApiError(
           e,

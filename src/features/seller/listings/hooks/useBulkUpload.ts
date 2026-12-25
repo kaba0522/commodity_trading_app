@@ -4,6 +4,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { getFriendlyApiError } from "@/core/api/client";
 import { apiUrl, LISTINGS_ENDPOINTS } from "@/core/api/endpoints";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useFirmNameGuard } from "@/features/shared/profile/context/FirmNameGuard";
 import {
   listingsApi,
   type BulkConfirmResult,
@@ -29,6 +30,7 @@ export interface PickedXlsx {
  */
 export function useBulkUpload() {
   const { runWithAuth } = useAuth();
+  const handleFirmNameRequired = useFirmNameGuard();
   const [step, setStep] = useState<BulkUploadStep>("pick");
   const [file, setFile] = useState<PickedXlsx | null>(null);
   const [preview, setPreview] = useState<BulkPreviewResult | null>(null);
@@ -120,7 +122,7 @@ export function useBulkUpload() {
     }
   }, [isPicking, isUploading]);
 
-  const upload = useCallback(async () => {
+  async function upload() {
     if (!file) {
       setError("Pick an .xlsx file first.");
       return;
@@ -141,13 +143,14 @@ export function useBulkUpload() {
       setResult(null);
       setStep("preview");
     } catch (e) {
+      if (handleFirmNameRequired(e, setError, () => upload())) return;
       setError(getFriendlyApiError(e, "Could not parse the file"));
     } finally {
       setIsUploading(false);
     }
-  }, [file, runWithAuth]);
+  }
 
-  const confirm = useCallback(async () => {
+  async function confirm() {
     if (readyRows.length === 0) {
       setError("No ready rows to confirm — fix the file and re-upload.");
       return;
@@ -175,11 +178,12 @@ export function useBulkUpload() {
       setResult(out);
       setStep("done");
     } catch (e) {
+      if (handleFirmNameRequired(e, setError, () => confirm())) return;
       setError(getFriendlyApiError(e, "Could not confirm the rows"));
     } finally {
       setIsConfirming(false);
     }
-  }, [readyRows, runWithAuth]);
+  }
 
   const reset = useCallback(() => {
     setFile(null);

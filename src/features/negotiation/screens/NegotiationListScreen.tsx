@@ -128,9 +128,19 @@ export function NegotiationListScreen({
                   {priceLabel(latestOfferPrice(thread))}
                 </Text>
                 <View style={styles.badgeRow}>
-                  <View style={[styles.badge, badgeStyle(thread.status)]}>
-                    <Text style={[styles.badgeText, badgeTextStyle(thread.status)]}>
-                      {badgeLabel(thread)}
+                  <View
+                    style={[
+                      styles.badge,
+                      badgeStyle(thread.status, tab),
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.badgeText,
+                        badgeTextStyle(thread.status, tab),
+                      ]}
+                    >
+                      {badgeLabel(thread, tab)}
                     </Text>
                   </View>
                   <ChevronIcon color={colors.muted} size={16} />
@@ -151,11 +161,17 @@ function belongsToTab(thread: NegotiationThread, tab: Tab): boolean {
 }
 
 /** FE doc §4: the buyer's turn is a primary "Respond" badge, not a status tag. */
-function badgeLabel(thread: NegotiationThread): string {
+function badgeLabel(thread: NegotiationThread, tab: Tab): string {
+  if (tab === "completed" && thread.status === "confirmed") {
+    return "Completed";
+  }
   return thread.status === "your_turn" ? "Respond" : statusLabel(thread);
 }
 
-function badgeStyle(status: NegotiationStatus) {
+function badgeStyle(status: NegotiationStatus, tab: Tab) {
+  if (tab === "completed" && status === "confirmed") {
+    return styles.badgeSuccess;
+  }
   switch (status) {
     case "your_turn":
       return styles.badgeRespond;
@@ -173,7 +189,10 @@ function badgeStyle(status: NegotiationStatus) {
   }
 }
 
-function badgeTextStyle(status: NegotiationStatus) {
+function badgeTextStyle(status: NegotiationStatus, tab: Tab) {
+  if (tab === "completed" && status === "confirmed") {
+    return styles.badgeTextSuccess;
+  }
   switch (status) {
     case "your_turn":
       return styles.badgeTextRespond;

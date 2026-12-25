@@ -9,6 +9,7 @@ import { OfferSheet, type OfferDraft } from "@/features/negotiation/components/O
 import { QtyMismatchDialog } from "@/features/negotiation/components/QtyMismatchDialog";
 import { FIRM_TERMS } from "@/features/negotiation/constants";
 import { useStartNegotiation } from "@/features/negotiation/hooks/useStartNegotiation";
+import { useFirmNameGuard } from "@/features/shared/profile/context/FirmNameGuard";
 import {
   getPartialFillInfo,
   isOfferWindowOpen,
@@ -74,6 +75,7 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
   const seed = seedProp ?? seedFromParams(params, role);
   const forceClosed = stringParam(params.simulateCutoff) === "1";
   const { start, buyNow } = useStartNegotiation();
+  const handleFirmNameRequired = useFirmNameGuard();
 
   const [offerOpen, setOfferOpen] = useState(false);
   const [qtyOpen, setQtyOpen] = useState(false);
@@ -107,7 +109,13 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
     e: unknown,
     fallbackMessage: string,
     attemptedBags = seed.requestedBags,
+    retry: () => void,
   ): boolean {
+    if (handleFirmNameRequired(e, setFormError, retry)) {
+      setOfferOpen(false);
+      setQtyOpen(false);
+      return true;
+    }
     const info = getPartialFillInfo(e);
     if (info) {
       setPartial({ ...info, requested: info.requested ?? attemptedBags });
@@ -145,7 +153,9 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
       setOfferOpen(false);
       router.push({ pathname: "/negotiation/[id]", params: { id: thread.id } });
     } catch (e) {
-      showError(e, "Could not send your offer", draft.bags);
+      showError(e, "Could not send your offer", draft.bags, () => {
+        void sendOffer(draft);
+      });
     } finally {
       setBusy(false);
     }
@@ -172,7 +182,9 @@ export function ListingOfferScreen({ role, seed: seedProp }: ListingOfferScreenP
         },
       });
     } catch (e) {
-      showError(e, "Could not confirm the trade", bags);
+      showError(e, "Could not confirm the trade", bags, () => {
+        void directTrade(bags, acceptPartial);
+      });
     } finally {
       setBusy(false);
     }

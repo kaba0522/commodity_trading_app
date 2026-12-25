@@ -112,10 +112,7 @@ export function SellerHomeScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: spacing.md },
-        ]}
+        contentContainerStyle={[styles.content, { paddingTop: spacing.md }]}
       >
         <View style={styles.header}>
           <View style={styles.titleBlock}>
@@ -145,7 +142,7 @@ export function SellerHomeScreen() {
           </Pressable>
         </View>
 
-        {expired ? (
+        {/* {expired ? (
           <View style={styles.expiredCard}>
             <Text style={styles.expiredTitle}>Prices cleared at 2:00 AM</Text>
             <Text style={styles.expiredBody}>
@@ -159,7 +156,7 @@ export function SellerHomeScreen() {
               />
             </View>
           </View>
-        ) : null}
+        ) : null} */}
 
         <View style={styles.filters}>
           <Pressable
@@ -340,7 +337,9 @@ export function SellerHomeScreen() {
                               : priceLabel(row.price)}
                           </Text>
                           {row.price === null ? (
-                            <Text style={styles.priceHint}>to Make it Live</Text>
+                            <Text style={styles.priceHint}>
+                              to Make it Live
+                            </Text>
                           ) : null}
                           {savedId === row.id ? (
                             <Text style={styles.savedHint}>✓ Saved</Text>

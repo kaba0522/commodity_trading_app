@@ -80,6 +80,31 @@ export function isUnauthorizedError(e: unknown): boolean {
   return e instanceof ApiError && e.status === 401;
 }
 
+export const FIRM_NAME_REQUIRED_SELF_MESSAGE =
+  "Firm name is required. Please add your firm name to continue.";
+export const FIRM_NAME_REQUIRED_OTHER_MESSAGE =
+  "This user has no firm name yet. They must add it in their profile first";
+
+/** True when the backend blocked a call with `error.code = FIRM_NAME_REQUIRED`. */
+export function isFirmNameRequiredError(e: unknown): boolean {
+  return e instanceof ApiError && e.code === "FIRM_NAME_REQUIRED";
+}
+
+/**
+ * Exact copy for a `FIRM_NAME_REQUIRED` block. `self` is the caller's own
+ * listing/offer/buy-now; `other` is an admin acting for a seller/buyer
+ * (`ownerUserId` / `onBehalfOfUserId`).
+ */
+export function firmNameRequiredMessage(
+  e: unknown,
+  subject: "self" | "other" = "self",
+): string {
+  if (!isFirmNameRequiredError(e)) return getFriendlyApiError(e);
+  return subject === "other"
+    ? FIRM_NAME_REQUIRED_OTHER_MESSAGE
+    : FIRM_NAME_REQUIRED_SELF_MESSAGE;
+}
+
 /** Map any thrown API failure to a UI-ready message. */
 export function getFriendlyApiError(e: unknown, fallback = "Something went wrong"): string {
   if (e instanceof ApiError) {

@@ -256,14 +256,12 @@ export function AddListingScreen() {
   }
 
   async function handleSubmit() {
-    const saved = await submit();
+    const saved = await submit(() => setShowPublishConfirmation(true));
     if (saved && editListingId) {
       router.replace({
         pathname: "/listing/[id]",
         params: { id: editListingId },
       });
-    } else if (saved) {
-      setShowPublishConfirmation(true);
     }
   }
 

@@ -94,8 +94,9 @@ export function PostRequirementScreen({
             : "Select a commodity";
 
   async function handleSubmit() {
-    const saved = await submit();
-    if (saved && !isEditing) setShowConfirmation(true);
+    await submit(() => {
+      if (!isEditing) setShowConfirmation(true);
+    });
   }
 
   return (

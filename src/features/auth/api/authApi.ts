@@ -109,6 +109,7 @@ function normalizeUser(raw: unknown): User {
     firmNotes: pick("firmNotes", "firm_notes", "notes"),
     defaultPaymentTerms: pickInt("defaultPaymentTerms", "default_payment_terms"),
     defaultWeightKg: pickInt("defaultWeightKg", "default_weight_kg"),
+    gstin: pick("gstin", "gstNumber", "gst_number"),
     status: pick("status", "accountStatus"),
   };
 }

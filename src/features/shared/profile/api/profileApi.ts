@@ -6,7 +6,7 @@ import { USERS_ENDPOINTS, apiUrl } from "@/core/api/endpoints";
  * `PATCH /users/me`. Field names mirror the backend Prisma `AppUser`
  * model (camelCase); the editable subset matches
  * `buildProfileUpdateData` in `services/user.validation.js`
- * (name/firmName/city/firmNotes/defaultPaymentTerms/defaultWeightKg).
+ * (name/firmName/gstin/city/firmNotes/defaultPaymentTerms/defaultWeightKg).
  */
 export interface MyProfile {
   id: string;
@@ -18,6 +18,8 @@ export interface MyProfile {
   firmNotes: string | null;
   defaultPaymentTerms: number | null;
   defaultWeightKg: number | null;
+  /** GSTIN (15 alphanumeric chars, stored uppercase). Null until set. */
+  gstin: string | null;
   status: string | null;
   tosAcceptedVersion: number | null;
   tosAcceptedAt: string | null;
@@ -28,10 +30,14 @@ export interface MyProfile {
  * omitted; `null`/empty-string clears a text field server-side, and
  * `null` clears a numeric field. The backend requires numbers (not
  * numeric strings) for the integer fields and rejects an empty patch.
+ *
+ * `gstin` is special: optional, but once filled it can be changed, not cleared
+ * (server returns GSTIN_INVALID on clear attempts). Send uppercase 15-char value.
  */
 export interface UpdateProfileInput {
   name?: string | null;
   firmName?: string | null;
+  gstin?: string | null;
   city?: string | null;
   firmNotes?: string | null;
   defaultPaymentTerms?: number | null;
@@ -94,6 +100,7 @@ function normalizeProfile(raw: unknown): MyProfile {
       "default_payment_terms",
     ),
     defaultWeightKg: pickInt(data, "defaultWeightKg", "default_weight_kg"),
+    gstin: pickString(data, "gstin", "gstNumber", "gst_number"),
     status: pickString(data, "status"),
     tosAcceptedVersion: pickInt(data, "tosAcceptedVersion"),
     tosAcceptedAt: typeof tosRaw === "string" && tosRaw ? tosRaw : null,
@@ -104,6 +111,7 @@ function toPayload(input: UpdateProfileInput): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   if (input.name !== undefined) body["name"] = input.name;
   if (input.firmName !== undefined) body["firmName"] = input.firmName;
+  if (input.gstin !== undefined) body["gstin"] = input.gstin;
   if (input.city !== undefined) body["city"] = input.city;
   if (input.firmNotes !== undefined) body["firmNotes"] = input.firmNotes;
   if (input.defaultPaymentTerms !== undefined) {

@@ -472,7 +472,7 @@ export function NegotiationChatScreen({
               </Text>
             </View>
             <Button
-              title="Confirm trade"
+              title="Completed"
               onPress={() =>
                 router.push({
                   pathname: "/negotiation/confirm",

@@ -20,6 +20,7 @@ export function profileToSessionPartial(profile: MyProfile): Partial<User> {
     firmNotes: profile.firmNotes,
     defaultPaymentTerms: profile.defaultPaymentTerms,
     defaultWeightKg: profile.defaultWeightKg,
+    gstin: profile.gstin,
     status: profile.status,
     tosAcceptedVersion: profile.tosAcceptedVersion,
     tosAcceptedAt: profile.tosAcceptedAt,

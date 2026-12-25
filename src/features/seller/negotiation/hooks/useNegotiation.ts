@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getFriendlyApiError } from "@/core/api/client";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useFirmNameGuard } from "@/features/shared/profile/context/FirmNameGuard";
 import { negotiationApi } from "@/features/negotiation/api/negotiationApi";
 import { requirementsApi } from "@/features/buyer/requirements/api/requirementsApi";
 import type { BuyerRequirement } from "@/types/domain";
@@ -53,6 +54,7 @@ function seedFromParams(seed: NegotiationSeed): BuyerRequirement | null {
  */
 export function useNegotiation(seed: NegotiationSeed) {
   const { runWithAuth, session } = useAuth();
+  const handleFirmNameRequired = useFirmNameGuard();
   const { id, item, buyer } = seed;
   const [requirement, setRequirement] = useState<BuyerRequirement | null>(() =>
     seedFromParams(seed),
@@ -119,10 +121,17 @@ export function useNegotiation(seed: NegotiationSeed) {
       );
       setStatus({ kind: "info", message: `Offer sent · thread ${thread.id}` });
     } catch (e) {
-      setStatus({
-        kind: "error",
-        message: getFriendlyApiError(e, "Could not send your offer"),
-      });
+      const handled = handleFirmNameRequired(
+        e,
+        (message) => setStatus({ kind: "error", message }),
+        () => openThread(price),
+      );
+      if (!handled) {
+        setStatus({
+          kind: "error",
+          message: getFriendlyApiError(e, "Could not send your offer"),
+        });
+      }
     }
   }
 

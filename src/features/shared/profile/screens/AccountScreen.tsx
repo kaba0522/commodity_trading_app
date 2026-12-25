@@ -7,7 +7,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import Svg, { Circle, Path } from "react-native-svg";
 import { Button } from "@/components/ui/Button";
 import { FormStatus } from "@/components/ui/FormStatus";
@@ -15,10 +15,18 @@ import { DeleteAccountDialog } from "@/features/shared/profile/components/Delete
 import { getFriendlyApiError } from "@/core/api/client";
 import { authService } from "@/core/auth/authService";
 import { resolveBackendRole } from "@/core/auth/roleStore";
-import { formatPhoneDisplay, normalizeIndianPhone } from "@/core/utils/validation";
+import {
+  formatGstinInput,
+  formatPhoneDisplay,
+  normalizeGstin,
+  normalizeIndianPhone,
+} from "@/core/utils/validation";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ProfileHeader } from "@/features/shared/profile/components/ProfileHeader";
-import { profileApi } from "@/features/shared/profile/api/profileApi";
+import {
+  profileApi,
+  type UpdateProfileInput,
+} from "@/features/shared/profile/api/profileApi";
 import { useMyProfile } from "@/features/shared/profile/hooks/useMyProfile";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
@@ -53,10 +61,16 @@ export function AccountScreen() {
   const { session, signOut, runWithAuth } = useAuth();
   const role = resolveBackendRole(session?.user);
   const { profile, save, isSaving, saveError, saved } = useMyProfile();
+  const params = useLocalSearchParams<{ reason?: string }>();
+  const guardReason =
+    typeof params.reason === "string" ? params.reason : undefined;
 
   const [name, setName] = useState(session?.user.name ?? "");
   const [firmName, setFirmName] = useState(session?.user.firmName ?? "");
   const [city, setCity] = useState(session?.user.city ?? "");
+  const [gstin, setGstin] = useState(session?.user.gstin ?? "");
+  const [firmNameError, setFirmNameError] = useState<string | null>(null);
+  const [gstinError, setGstinError] = useState<string | null>(null);
 
   // Fill in server values on first load (e.g. city set on another
   // device). Skipped once the user starts typing so edits are never
@@ -68,6 +82,7 @@ export function AccountScreen() {
       setName(profile.name ?? "");
       setFirmName(profile.firmName ?? "");
       setCity(profile.city ?? "");
+      setGstin(profile.gstin ?? "");
     }
   }, [profile]);
 
@@ -82,9 +97,43 @@ export function AccountScreen() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const displayName = firmName.trim() || name.trim() || "Account";
+  const hadFirmName = Boolean(
+    (profile?.firmName ?? session?.user.firmName ?? "").trim(),
+  );
+  const hadGstin = Boolean(
+    (profile?.gstin ?? session?.user.gstin ?? "").trim(),
+  );
   const roleLabel = role
     ? role.charAt(0).toUpperCase() + role.slice(1)
     : "Account";
+
+  async function saveAccount() {
+    setFirmNameError(null);
+    setGstinError(null);
+    const trimmedFirmName = firmName.trim();
+    if (hadFirmName && !trimmedFirmName) {
+      setFirmNameError("Firm name cannot be empty");
+      return;
+    }
+
+    const trimmedGstin = gstin.trim().toUpperCase();
+    if (hadGstin && !trimmedGstin) {
+      setGstinError("GSTIN cannot be cleared once set");
+      return;
+    }
+    if (trimmedGstin && !normalizeGstin(trimmedGstin)) {
+      setGstinError("Enter a valid 15-character GSTIN");
+      return;
+    }
+
+    const input: UpdateProfileInput = {
+      name: name.trim(),
+      city: city.trim(),
+      ...(trimmedFirmName ? { firmName: trimmedFirmName } : {}),
+      ...(trimmedGstin ? { gstin: trimmedGstin } : {}),
+    };
+    await save(input);
+  }
 
   function toggleChangeNumber() {
     setShowChangeNumber((v) => !v);
@@ -188,6 +237,10 @@ export function AccountScreen() {
 
         <Text style={styles.title}>Account</Text>
 
+        {guardReason ? (
+          <FormStatus kind="error" message={guardReason} />
+        ) : null}
+
         <View style={styles.card}>
           <View style={styles.identity}>
             <View style={styles.avatar}>
@@ -218,11 +271,17 @@ export function AccountScreen() {
             <TextInput
               style={styles.input}
               value={firmName}
-              onChangeText={setFirmName}
+              onChangeText={(value) => {
+                setFirmName(value);
+                setFirmNameError(null);
+              }}
               placeholder="Firm name"
               placeholderTextColor={colors.muted}
               accessibilityLabel="Firm name"
             />
+            {firmNameError ? (
+              <FormStatus kind="error" message={firmNameError} />
+            ) : null}
           </View>
 
           <View style={styles.field}>
@@ -285,6 +344,30 @@ export function AccountScreen() {
           </View>
 
           <View style={styles.field}>
+            <Text style={styles.label}>GSTIN</Text>
+            <TextInput
+              style={styles.input}
+              value={gstin}
+              onChangeText={(value) => {
+                setGstin(formatGstinInput(value));
+                setGstinError(null);
+              }}
+              placeholder="15-character GSTIN"
+              placeholderTextColor={colors.muted}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={15}
+              accessibilityLabel="GSTIN"
+            />
+            {gstinError ? <FormStatus kind="error" message={gstinError} /> : null}
+            {hadGstin ? (
+              <Text style={styles.fieldHint}>
+                GSTIN can be updated but cannot be removed once set.
+              </Text>
+            ) : null}
+          </View>
+
+          <View style={styles.field}>
             <Text style={styles.label}>City</Text>
             <TextInput
               style={styles.input}
@@ -309,9 +392,7 @@ export function AccountScreen() {
           <Button
             title={isSaving ? "Saving…" : "Save changes"}
             loading={isSaving}
-            onPress={() =>
-              save({ name: name.trim(), firmName: firmName.trim(), city: city.trim() })
-            }
+            onPress={() => void saveAccount()}
           />
         </View>
       </ScrollView>
@@ -501,5 +582,11 @@ const styles = StyleSheet.create({
   otpError: {
     fontSize: 13,
     color: colors.danger,
+  },
+  fieldHint: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: colors.muted,
+    marginTop: 2,
   },
 });

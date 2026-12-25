@@ -1,4 +1,8 @@
-import { ApiError, apiFetch } from "@/core/api/client";
+import {
+  ApiError,
+  apiFetch,
+  firmNameRequiredMessage,
+} from "@/core/api/client";
 import { NEGOTIATION_ENDPOINTS, apiUrl } from "@/core/api/endpoints";
 import {
   bagsLabel,
@@ -974,10 +978,23 @@ export const negotiationApi = {
     token: string,
   ): Promise<NegotiationThread> {
     const { onBehalfOfUserId, ...rest } = input;
-    const raw = await apiFetch<unknown>(
-      apiUrl(NEGOTIATION_ENDPOINTS.onBehalf.start),
-      { method: "POST", token, body: { ...rest, onBehalfOfUserId } },
-    );
+    let raw: unknown;
+    try {
+      raw = await apiFetch<unknown>(
+        apiUrl(NEGOTIATION_ENDPOINTS.onBehalf.start),
+        { method: "POST", token, body: { ...rest, onBehalfOfUserId } },
+      );
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "FIRM_NAME_REQUIRED") {
+        throw new ApiError(
+          error.status,
+          firmNameRequiredMessage(error, "other"),
+          error.code,
+          error.details,
+        );
+      }
+      throw error;
+    }
     return threadFrom(raw, onBehalfOfUserId);
   },
 

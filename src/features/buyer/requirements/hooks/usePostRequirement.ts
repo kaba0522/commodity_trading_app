@@ -2,6 +2,7 @@ import { getFriendlyApiError } from "@/core/api/client";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { requirementsApi } from "@/features/buyer/requirements/api/requirementsApi";
 import { postRequirementSchema } from "@/features/seller/listings/schemas/listingSchemas";
+import { useFirmNameGuard } from "@/features/shared/profile/context/FirmNameGuard";
 import { catalogApi, type CatalogCategory, type CatalogCommodity } from "@/features/shared/catalog/api/catalogApi";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -50,6 +51,7 @@ const INITIAL_VALUES: PostRequirementValues = {
  */
 export function usePostRequirement(options: UsePostRequirementOptions = {}) {
   const { runWithAuth, session } = useAuth();
+  const handleFirmNameRequired = useFirmNameGuard();
   const defaultPaymentTerms = session?.user.defaultPaymentTerms ?? null;
   const [initialValues] = useState<PostRequirementValues>(() => ({
     ...INITIAL_VALUES,
@@ -193,7 +195,7 @@ export function usePostRequirement(options: UsePostRequirementOptions = {}) {
     });
   }, []);
 
-  async function submit(): Promise<boolean> {
+  async function submit(onCreated?: () => void): Promise<boolean> {
     setError(null);
     setSuccess(null);
     const editId = options.editId;
@@ -289,8 +291,12 @@ export function usePostRequirement(options: UsePostRequirementOptions = {}) {
           ? `Requirement posted: ${created.item} — ${created.bags} bags at Rs.${created.targetPrice.toLocaleString("en-IN")}.`
           : `Requirement posted: ${created.item} — ${created.bags} bags (open to offers).`,
       );
+      onCreated?.();
       return true;
     } catch (e) {
+      if (handleFirmNameRequired(e, setError, () => submit(onCreated))) {
+        return false;
+      }
       setError(getFriendlyApiError(e, "Could not post the requirement"));
       return false;
     } finally {

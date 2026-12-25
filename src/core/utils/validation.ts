@@ -23,3 +23,15 @@ export function formatLocalPhoneInput(digits: string): string {
   const d = digits.replace(/\D/g, "").slice(0, 10);
   return d.length > 5 ? `${d.slice(0, 5)} ${d.slice(5)}` : d;
 }
+
+/** GSTIN: 15 alphanumeric chars (India). Returns uppercase normalized value or null if invalid. */
+export function normalizeGstin(input: string): string | null {
+  const v = input.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^[A-Z0-9]{15}$/.test(v)) return null;
+  return v;
+}
+
+/** Formats GSTIN input as user types: uppercase, alphanumeric only, max 15 chars. */
+export function formatGstinInput(input: string): string {
+  return input.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15);
+}
